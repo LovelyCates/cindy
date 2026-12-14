@@ -247,7 +247,7 @@ if (
 app.commandLine.appendSwitch(
   'enable-features',
   process.platform === 'win32'
-    ? 'SharedArrayBuffer,AllowWgcScreenCapturer'
+    ? 'SharedArrayBuffer,AllowWgcScreenCapturer,AllowWgcScreenZeroHz'
     : 'SharedArrayBuffer',
 );
 app.commandLine.appendSwitch('force-fieldtrials', 'WebRTC-ForcePlayoutDelay/min_ms:0,max_ms:0/');
