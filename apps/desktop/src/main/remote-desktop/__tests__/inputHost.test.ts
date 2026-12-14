@@ -64,7 +64,8 @@ it('shares a macOS lock probe and invalidates reads across screen and power even
     vi.unstubAllGlobals();
   }
 });
-vi.mock('../windowsHost', () => ({
+vi.mock('../windowsHost', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../windowsHost')>()),
   openWindowsDesktopConnection: vi.fn(),
   readWindowsDesktopSupport: async () => 'ready',
 }));
@@ -94,6 +95,48 @@ function childProcess() {
   };
 }
 describe('native input lifecycle', () => {
+  it('keeps focus notices separate from input acknowledgements and maps input to the new display', async () => {
+    Object.defineProperty(process, 'platform', { value: 'darwin' });
+    const displays = vi.spyOn(screen, 'getAllDisplays').mockReturnValue([
+      { id: 1, bounds: { x: 0, y: 0, width: 3008, height: 1692 } },
+      { id: 4, bounds: { x: 3008, y: 277, width: 1736, height: 1133 } },
+    ] as ReturnType<typeof screen.getAllDisplays>);
+    const native = childProcess();
+    const notify = vi.fn();
+    const ack = (line: string) => native.child.stdout.emit('data', Buffer.from(line));
+    const host = new DesktopInputHost(vi.fn(), {
+      platform: 'darwin',
+      resolveBinary: async () => '/test/helper',
+      spawn: () => {
+        void Promise.resolve().then(() => ack('ready\n'));
+        return native.typed;
+      },
+    }, undefined, notify);
+    try {
+      await host.start('1');
+      const switching = host.switchInput('4');
+      await flush();
+      ack('focus 7 4\nok\n');
+      expect(notify).toHaveBeenCalledWith('4', 7);
+      expect(await switching).toBe(true);
+      const delivered = host.input([{ kind: 'move', x: 0, y: 0 }], 8);
+      await flush();
+      expect(JSON.parse(native.child.stdin.write.mock.calls.at(-1)![0])).toEqual([
+        { kind: 'move', x: 3008, y: 277, windowSequence: 8 },
+      ]);
+      ack('ok\n');
+      await delivered;
+      const moved = host.moveWindowHere('4');
+      await flush();
+      ack('unmoved\n');
+      expect(await moved).toBe(false);
+    } finally {
+      host.stop();
+      native.exit();
+      displays.mockRestore();
+      await flush();
+    }
+  });
   it.each([
     ['win32', 'error input_desktop 5\n', 'DESKTOP_INPUT_UNAVAILABLE'],
     ['darwin', 'permission\n', 'DESKTOP_ACCESSIBILITY_REQUIRED'],
@@ -147,6 +190,68 @@ describe('native input lifecycle', () => {
       await expect(withAgentDesktopInput(async () => {})).resolves.toBeUndefined();
     },
   );
+
+  it('keeps the Windows caption captured through the acknowledged final button position', async () => {
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    const connection = { request: vi.fn().mockResolvedValue('ok\n'), close: vi.fn() };
+    vi.mocked(openWindowsDesktopConnection).mockResolvedValueOnce(connection);
+    const caption = vi.fn();
+    const host = new DesktopInputHost(vi.fn(), undefined, undefined, undefined, caption);
+    const down = { kind: 'button', button: 0, down: true, x: 0.3, y: 0.4 } as const;
+    const up = { ...down, down: false, x: 0.9, y: 0.8 };
+    try {
+      await host.start('1');
+      await host.input([{ ...down, button: 2 }, { kind: 'move', x: 0.2, y: 0.4 }]);
+      expect(caption).not.toHaveBeenCalled();
+      await host.input([down]);
+      expect(caption).toHaveBeenCalledWith(true);
+      let acknowledge!: (value: string) => void;
+      connection.request.mockImplementationOnce(() => new Promise<string>((resolve) => { acknowledge = resolve; }));
+      const delivered = host.input([up]);
+      await flush();
+      expect(caption).toHaveBeenCalledTimes(1);
+      acknowledge('ok\n');
+      await delivered;
+      expect(caption).toHaveBeenLastCalledWith(false, { x: 89, y: 79 });
+      caption.mockClear();
+      await host.input([down, up]);
+      expect(caption.mock.calls).toEqual([[true], [false, { x: 89, y: 79 }]]);
+    } finally {
+      await host.release();
+    }
+  });
+
+  it('cancels Windows caption capture on release, privacy pause, and failed input', async () => {
+    vi.useFakeTimers();
+    Object.defineProperty(process, 'platform', { value: 'win32' });
+    const connection = { request: vi.fn().mockResolvedValue('ok\n'), close: vi.fn() };
+    vi.mocked(openWindowsDesktopConnection).mockResolvedValueOnce(connection).mockResolvedValueOnce(connection);
+    const caption = vi.fn();
+    const failed = vi.fn();
+    const host = new DesktopInputHost(failed, undefined, undefined, undefined, caption);
+    const down = { kind: 'button', button: 0, down: true, x: 0.3, y: 0.4 } as const;
+    try {
+      await host.start('1');
+      await host.input([down]);
+      await host.input([{ kind: 'release' }]);
+      expect(caption.mock.calls).toEqual([[true], [false, undefined]]);
+      caption.mockClear();
+      await host.input([down]);
+      const resume = await host.pauseForPrivacy();
+      await host.input([down]);
+      expect(caption.mock.calls).toEqual([[true], [false, undefined]]);
+      await resume();
+      caption.mockClear();
+      connection.request.mockRejectedValueOnce(new Error('closed'));
+      expect(await host.input([down])).toBe(false);
+      expect(failed).toHaveBeenCalledTimes(1);
+      expect(caption.mock.calls).toEqual([[true], [false, undefined]]);
+    } finally {
+      host.stop();
+      await vi.advanceTimersByTimeAsync(6500);
+      await host.release();
+    }
+  });
 
   it('retains Windows ownership until queued text and native release are acknowledged', async () => {
     vi.useFakeTimers();

@@ -1123,10 +1123,11 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
       try {
         if (useMoveChannel) {
           const sequence = ++moveSeq;
-          moveDc.send(JSON.stringify({ sequence, after: seq, events }));
+          moveDc.send(JSON.stringify({ sequence, after: lastChannelSequence, events }));
         } else {
           const sequence = ++seq;
           dc.send(JSON.stringify({ sequence, events }));
+          lastChannelSequence = sequence;
           if (fieldTap) post({ type: "fieldTap", sequence });
         }
       } catch {
@@ -1845,17 +1846,33 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
     flush();
   }
   function clipboardShortcut(e, code) {
+    if (!config.desktop || e.altKey) return false;
+    const shiftInsertPaste =
+      clipboardModifier === "control" &&
+      e.shiftKey &&
+      !e.ctrlKey &&
+      !e.metaKey &&
+      code === "Insert";
+    const ctrlInsertCopy =
+      clipboardModifier === "control" &&
+      e.ctrlKey &&
+      !e.shiftKey &&
+      !e.metaKey &&
+      code === "Insert";
     const chord = clipboardModifier === "meta" ? e.metaKey : e.ctrlKey;
-    if (!config.desktop || e.altKey || !chord) return false;
-    if (code === "KeyV" && pasteOnHost) {
+    const isPaste = (chord && code === "KeyV") || shiftInsertPaste;
+    const isCopy =
+      (chord && (code === "KeyC" || code === "KeyX")) || ctrlInsertCopy;
+    if (!isPaste && !isCopy) return false;
+    if (isPaste && pasteOnHost) {
       if (!e.repeat) queueHostPaste();
       return true;
     }
     if (e.repeat) return false;
-    if (code === "KeyV") {
+    if (isPaste) {
       inputGateUntil = performance.now() + 1200;
       post({ type: "clipboardIntent", action: "paste" });
-    } else if (code === "KeyC" || code === "KeyX")
+    } else if (isCopy)
       post({ type: "clipboardIntent", action: "copy" });
     return false;
   }
@@ -1967,6 +1984,7 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
       const context = canvas.getContext("2d");
       if (context) {
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        image.onload = null;
         image.src = canvas.toDataURL("image/jpeg", 0.7);
       }
     } catch {
@@ -1977,7 +1995,7 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
   }
   /* BEGIN RTC */
 
-  var moveDc = null;
+  var moveDc = null, lastChannelSequence = 0;
   let statsTimer = null,
     statsSample = null,
     statsRevision = 0,
@@ -2055,12 +2073,6 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
     hostFirst[side].push(candidate);
     return true;
   }
-  function scheduleHostCheck(rtc, g, delay) {
-    clearTimeout(hostFirst.timer);
-    hostFirst.timer = setTimeout(() => {
-      if (rtc.connectionState !== "connected") finishHostCheck(rtc, g);
-    }, delay);
-  }
   function finishHostCheck(rtc, g) {
     if (g !== generation || pc !== rtc || !hostFirst) return;
     clearTimeout(hostFirst.timer);
@@ -2123,6 +2135,7 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
     pc = null;
     dc = null;
     moveDc = null;
+    lastChannelSequence = 0;
     if (typeof stopFastVideo === "function") stopFastVideo();
     video.onplaying = null;
     video.srcObject = null;
@@ -2215,17 +2228,17 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
           await rtc.addIceCandidate(candidate);
         if (g !== generation) return;
         remoteSeen.add(key);
-        if (hostFirst && !hostFirst.checking && / typ host(?: |$)/i.test(candidate.candidate)) {
-          hostFirst.checking = true;
-          scheduleHostCheck(rtc, g, 650);
-        }
+        if (hostFirst && / typ host(?: |$)/i.test(candidate.candidate))
+          hostFirst.remoteHost = true;
       }
       if (g !== generation) return;
       localAck += batch.sent;
       remoteAfter = message.next;
       remoteComplete = message.complete === true;
       icePending = null;
-      if (!(
+      if (hostFirst && remoteComplete && !hostFirst.remoteHost)
+        finishHostCheck(rtc, g);
+      if (!icePending && !(
         remoteComplete &&
         rtc.iceGatheringState === "complete" &&
         localAck === localCandidates.length
@@ -2248,9 +2261,12 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
           failRtc("connect-timeout");
       }, net.connectMs);
       if (hostFirst) {
-        if (localCandidates.some((c) => / typ host(?: |$)/i.test(c.candidate)))
-          scheduleHostCheck(rtc, g, 650);
-        else {
+        if (localCandidates.some((c) => / typ host(?: |$)/i.test(c.candidate))) {
+          hostFirst.remoteHost = /^a=candidate:.* typ host(?: |$)/im.test(message.sdp);
+          hostFirst.timer = setTimeout(() => {
+            if (rtc.connectionState !== "connected") finishHostCheck(rtc, g);
+          }, 650);
+        } else {
           localCandidates.push(...hostFirst.local);
           hostFirst = null;
         }
@@ -2355,6 +2371,8 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
           if (typeof e.data !== "string" || e.data.length > 80000) return;
           const message = JSON.parse(e.data);
           if (message.type === "cursor") receiveCursor(message.cursor);
+          if (message.type === "windowDisplay")
+            post({ type: "windowDisplay", id: message.id, serial: message.serial });
           if (
             message.type === "reply" &&
             typeof message.id === "string" &&
@@ -2851,6 +2869,7 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
         break;
       }
       case "init":
+        image.onload = null;
         nativeVideoActive = false;
         image.style.visibility = "";
         desktopScale = null;
@@ -2924,12 +2943,20 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
         if ("cursor" in message) receiveCursor(message.cursor);
         else resetCursor();
         const frameEpoch = epoch;
-        image.onload = () => {
-          if (epoch === frameEpoch) {
-            scheduleBackgroundDraw();
+        const loaded = () => {
+          if (epoch !== frameEpoch || image.onload !== loaded) return;
+          scheduleBackgroundDraw();
+          const displayRevision = message.displayRevision;
+          if (displayRevision === undefined) {
             post({ type: "framePresented" });
+            return;
           }
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (epoch === frameEpoch && image.onload === loaded && !nativeVideoActive)
+              post({ type: "framePresented", displayRevision });
+          }));
         };
+        image.onload = loaded;
         image.src = "data:image/jpeg;base64," + message.jpeg;
         break;
       }
@@ -3044,6 +3071,7 @@ export function mountRemoteDesktopViewer(root, postMessage, config) {
           sending = false;
         break;
       case "stop":
+        image.onload = null;
         nativeVideoActive = false;
         image.style.visibility = "";
         showKeyboard(false);
