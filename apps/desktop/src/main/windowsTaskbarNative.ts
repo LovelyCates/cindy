@@ -17,6 +17,7 @@ export interface WindowsTaskbarNative extends WindowsDeepLinkNative {
   setOverlayIcon(handle: Buffer, png: Buffer | null, description: string): void;
   taskbarButtonCreatedMessage(): number;
   startWindowDrag(handle: Buffer): boolean;
+  setRemoteCaptionDrag(handle: Buffer, enabled: boolean): boolean;
   windowDragOffset(handle: Buffer): { x: number; y: number };
   moveWindowAtCursor(handle: Buffer, offsetX: number, offsetY: number): boolean;
   excludePrivacyMaskFromCapture(handle: Buffer): boolean;
