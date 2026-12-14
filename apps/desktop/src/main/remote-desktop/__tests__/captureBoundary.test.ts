@@ -332,6 +332,8 @@ vi.mock('../windowsHost', () => ({
     process.platform === 'win32' ? 'ready' : 'unsupported',
   ),
   configureWindowsDesktopSupport: vi.fn(),
+  openWindowsGpuCapture: vi.fn(),
+  prepareWindowsGpuCapture: vi.fn(),
 }));
 vi.mock('../clipboard', () => ({
   transferDesktopClipboard: vi.fn(),

@@ -53,6 +53,7 @@ import {
   type DesktopChannelResult,
   type DesktopHostReply,
 } from '../../shared/remoteDesktop';
+import { desktopVideoProfile } from '../../shared/remoteDesktopQuality';
 import { parseDesktopHostDiagnostic } from '../../shared/remoteDesktopDiagnostics';
 import { assertTrustedAppRendererEvent } from '../security/trustedAppRenderer';
 import { DesktopCaptureWindow } from './captureWindow';
@@ -143,8 +144,10 @@ import { systemAudioMuteGuard } from '../voice-input/SystemAudioMuteGuard.js';
 import {
   readWindowsDesktopSupport,
   configureWindowsDesktopSupport,
+  prepareWindowsGpuCapture,
   WindowsDesktopSetupError,
 } from './windowsHost';
+import { WindowsGpuCapture, gpuCaptureEnabled } from './gpuCapture';
 import {
   DesktopInputHost,
   clearSavedX11DisplayMode,
@@ -544,6 +547,20 @@ const input = new DesktopInputHost(
 );
 const clipboardCounter = new ClipboardCounter(resolveDesktopInputBinary);
 let videoPaused = false;
+const gpuCapture = new WindowsGpuCapture();
+let gpuDisplay: string | null = null;
+function stopGpuCapture(fallback: boolean): void {
+  const lease = videoLease;
+  const wasActive = gpuCapture.active;
+  gpuCapture.stop();
+  if (!fallback || !wasActive || !lease || !host || host.isDestroyed()) return;
+  host.send(DESKTOP_LOCAL.COMMAND, {
+    id: randomUUID(),
+    op: 'capture-reset',
+    lease,
+    gpuFallback: true,
+  } satisfies DesktopHostCommand);
+}
 function pauseVideo(): boolean {
   if (!videoLease || !nativeDisplay || !host || host.isDestroyed()) return false;
   videoPaused = true;
@@ -571,6 +588,7 @@ async function resumeVideo(display: RemoteDesktopDisplay): Promise<boolean> {
       return false;
   }
   nativeDisplay = display.id;
+  stopGpuCapture(true);
   nativeCapture.stop();
   hyprlandCapture.stop();
   videoPaused = false;
@@ -648,6 +666,8 @@ function stopVideo(): void {
   nativeOverlay = false;
   nativeAudioActive = false;
   nativeSettings = undefined;
+  gpuCapture.stop();
+  gpuDisplay = null;
   nativeCapture.stop();
   clearX11CaptureDisplayCache();
   nativeCapture.setWindow(null);
@@ -877,6 +897,7 @@ async function offer(
         }
       : null;
     nativeDisplay = nativeAvailable ? lease.display.id : null;
+    gpuDisplay = source && !handoff && gpuCaptureEnabled() ? lease.display.id : null;
     nativeOverlay =
       Boolean(handoff) ||
       (cursorOverlay === true &&
@@ -925,6 +946,7 @@ async function offer(
         sourceId: source?.id,
         nativeCapture: nativeAvailable,
         continuousNativeCapture: hyprland || gnome,
+        ...(gpuDisplay ? { gpuCapture: true } : {}),
         nativeAudio,
         cursorOverlay: nativeOverlay,
         lease: lease.lease,
@@ -1745,6 +1767,7 @@ export function registerRemoteDesktopIpc(
   });
   const sessionChanged = (unlock = false) => {
     const transition = ++sessionTransition;
+    stopGpuCapture(true);
     nativeCapture.stop();
     clearX11CaptureDisplayCache();
     if (unlock && process.platform === 'darwin')
@@ -1868,6 +1891,46 @@ export function registerRemoteDesktopIpc(
     ).catch(() => null);
     if (generation !== offerGeneration || !remoteDesktop.hasLease(lease)) return null;
     return jpeg;
+  });
+  if (gpuCaptureEnabled()) prepareWindowsGpuCapture();
+  ipcMain.handle(DESKTOP_LOCAL.GPU_CAPTURE, async (event, lease: unknown) => {
+    captureWindow.assertSender(event);
+    if (
+      event.sender !== host ||
+      typeof lease !== 'string' ||
+      lease !== videoLease ||
+      !gpuDisplay ||
+      !remoteDesktop.hasLease(lease)
+    )
+      throwIpcError('PERMISSION_DENIED', 'Invalid desktop capture lease');
+    const target = host;
+    const generation = offerGeneration;
+    const display = screen.getAllDisplays().find((item) => String(item.id) === gpuDisplay);
+    if (!display) return false;
+    const center = screen.dipToScreenPoint({
+      x: Math.round(display.bounds.x + display.bounds.width / 2),
+      y: Math.round(display.bounds.y + display.bounds.height / 2),
+    });
+    const maxEdge = desktopVideoProfile(nativeSettings).captureMaxEdge;
+    try {
+      await gpuCapture.start(target, center, maxEdge, () => {
+        if (generation !== offerGeneration || target.isDestroyed()) return;
+        target.send(DESKTOP_LOCAL.COMMAND, {
+          id: randomUUID(),
+          op: 'capture-reset',
+          lease,
+          gpuFallback: true,
+        } satisfies DesktopHostCommand);
+      });
+    } catch (error) {
+      log.warn('gpu capture unavailable', error instanceof Error ? error.message : 'unknown');
+      return false;
+    }
+    if (generation !== offerGeneration || !remoteDesktop.hasLease(lease)) {
+      gpuCapture.stop();
+      return false;
+    }
+    return true;
   });
   ipcMain.handle(DESKTOP_LOCAL.NATIVE_AUDIO, async (event, lease: unknown) => {
     captureWindow.assertSender(event);

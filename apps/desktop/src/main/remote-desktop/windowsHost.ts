@@ -54,6 +54,7 @@ async function resolveArtifacts(
       'src/capture.rs',
       'src/capture_protocol.rs',
       'src/cursor.rs',
+      'src/gpu_capture.rs',
       'src/lib.rs',
       'src/main.rs',
       'src/naming.rs',
@@ -274,4 +275,37 @@ export async function openWindowsDesktopConnection(
       ? { ...init, cursorPng: true, sameFrame: true }
       : init;
   return native.DesktopConnection.open(binary, JSON.stringify(options));
+}
+
+export interface WindowsGpuCaptureFrame {
+  slot: number;
+  handle: number;
+  width: number;
+  height: number;
+  presentUs: number;
+}
+
+export interface WindowsGpuCaptureSession {
+  next(timeoutMs: number): Promise<WindowsGpuCaptureFrame | null | undefined>;
+  release(slot: number): void;
+  close(): void;
+}
+
+export async function openWindowsGpuCapture(options: {
+  x: number;
+  y: number;
+  maxEdge: number;
+}): Promise<WindowsGpuCaptureSession> {
+  if (process.platform !== 'win32') throw new Error('DESKTOP_VIDEO_UNAVAILABLE');
+  const { addon } = await resolveArtifacts({ allowBuild: false });
+  const native = requireNative(addon) as {
+    GpuCapture?: { open(options: object): Promise<WindowsGpuCaptureSession> };
+  };
+  if (!native.GpuCapture) throw new Error('DESKTOP_VIDEO_UNAVAILABLE');
+  return native.GpuCapture.open(options);
+}
+
+export function prepareWindowsGpuCapture(): void {
+  if (process.platform !== 'win32' || app.isPackaged) return;
+  void resolveArtifacts().catch((error) => log.warn('gpu capture build failed', error));
 }
