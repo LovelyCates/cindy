@@ -250,6 +250,7 @@ app.commandLine.appendSwitch(
     ? 'SharedArrayBuffer,AllowWgcScreenCapturer'
     : 'SharedArrayBuffer',
 );
+app.commandLine.appendSwitch('force-fieldtrials', 'WebRTC-ForcePlayoutDelay/min_ms:0,max_ms:0/');
 
 async function shutdownMaker(): Promise<{ piSessionFailures: number }> {
   await disposeLocalAgentHost();
