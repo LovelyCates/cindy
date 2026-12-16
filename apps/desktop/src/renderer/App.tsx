@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { HostConnectionNotice } from '@/components/HostConnectionNotice';
 import { AppPreferenceControl } from './components/AppPreferenceControl';
 import { AppWindowSync } from './components/layout/AppWindowSync';
@@ -210,7 +211,7 @@ function MakerBootstrap() {
   useEffect(() => installCcMgrUpgradeListener(), []);
 
   useEffect(() => {
-    if (!isAuthenticated || isSecondaryWindow() || isSidebarWindow()) return;
+    if (isRendererIntranetEdition() || !isAuthenticated || isSecondaryWindow() || isSidebarWindow()) return;
     return installGithubStarPrompt(createGithubStarPromptEnvironment(router));
   }, [isAuthenticated, dataOwnerId, dataOwnerRecoveryEpoch]);
 
@@ -535,11 +536,11 @@ export function App() {
                               <GhostInstallConsentHost />
                               {!isSecondaryWindow() && !isSidebarWindow() && (
                                 <Suspense fallback={null}>
-                                  <SetupMigrationHost />
+                                  {!isRendererIntranetEdition() && <SetupMigrationHost />}
                                 </Suspense>
                               )}
                               <PluginPublisherConfirmHost />
-                              <GithubSetupRequestHost />
+                              {!isRendererIntranetEdition() && <GithubSetupRequestHost />}
                               <OwnerScopedRouter />
                             </EnvCheckGuard>
                             {!isSecondaryWindow() && !isSidebarWindow() && <StartupLogSupport />}

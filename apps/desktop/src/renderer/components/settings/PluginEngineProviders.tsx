@@ -23,6 +23,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tip } from '@/components/ui/tooltip';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent, subscribeDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
 import { usePluginEngineRemoteUseSwitch } from '@/features/plugin/PluginEngineRemoteUse';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { ProviderShareEntryButton } from '@/features/provider-share/ProviderShareEntryButton';
 import { readPluginEngineUsage } from '@/hooks/pluginEngineUsage';
 import { requestPluginEnginesRefresh } from '@/hooks/usePluginEngines';
@@ -648,7 +649,7 @@ export function PluginEngineProviderDetail({
               : t('settings.providers.plugin.unavailableBanner')}
           />
         )}
-        {!engine.suspended && remoteControlEnabled !== null && (
+        {!isRendererIntranetEdition() && !engine.suspended && remoteControlEnabled !== null && (
           <RemoteAccessRow
             key={engine.key}
             engine={engine}

@@ -1,5 +1,6 @@
 import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '@cindy/intranet-edition/contracts';
 import { constants } from 'node:fs';
+import { parseEnv } from 'node:util';
 import { open } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { isAbsolute, join, resolve } from 'node:path';
@@ -57,7 +58,7 @@ export const localSourceContext = (): LocalSourceContext => ({
   home: homedir(),
   platform: process.platform,
   env: Object.fromEntries(
-    ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'APPDATA'].map(
+    ['CLAUDE_CONFIG_DIR', 'CODEX_HOME', 'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'APPDATA', 'DSH_HOME'].map(
       (key) => [
         key,
         key === 'CLAUDE_CONFIG_DIR' ? localImportClaudeConfigDirectory() : process.env[key],
@@ -72,6 +73,7 @@ export const SOURCE_IDS: LocalProviderSource[] = [
   'codex',
   'opencode',
 ];
+if (isIntranetEdition()) SOURCE_IDS.push('dsh');
 
 async function textFile(path: string): Promise<string> {
   const handle = await open(path, constants.O_RDONLY | constants.O_NONBLOCK);
@@ -478,6 +480,21 @@ async function read(
       ];
     }
     return entries;
+  }
+  if (source === 'dsh') {
+    if (!isIntranetEdition(c.env) && !isIntranetEdition()) return [];
+    const dir = c.env.DSH_HOME || join(c.home, '.dsh');
+    if (!isAbsolute(dir) || /^[\\/]{2}/.test(dir)) return [];
+    // Only import a static pair from the harness home. Never inherit a
+    // project .env or send a separate account's credential to a new URL.
+    const env = parseEnv(await textFile(join(dir, '.env')));
+    const base = env.DEEPSEEK_BASE_URL?.trim();
+    if (!base || !validateIntranetModelOrServiceUrl(base).ok) return [];
+    const key = env.DEEPSEEK_API_KEY?.trim();
+    return [{
+      ref: 'dsh-home', name: 'DeepSeek Harness',
+      endpoints: [endpoint('claude-code', base, 'anthropic-messages', key?.includes('$') ? '' : key)],
+    }];
   }
   if (source === 'opencode') {
     let auth: ObjectMap = {};

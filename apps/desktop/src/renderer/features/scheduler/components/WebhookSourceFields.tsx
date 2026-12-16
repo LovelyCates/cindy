@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useId, useState, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -113,7 +114,7 @@ export function WebhookSourceFields({
   const pluginOption = pluginSource || (pluginCandidates?.length ?? 0) > 0
     ? [{ value: 'plugin', label: t('scheduler.editor.webhook.plugin.source') }] : [];
   const familyOption = (value: Family) => ({ value, label: value === 'github' ? 'GitHub' : 'GitLab' });
-  const options = addressSourcesAvailable ? [
+  const options = isRendererIntranetEdition() ? pluginOption : addressSourcesAvailable ? [
     ...SCHEDULE_WEBHOOK_PRESETS.filter((item) => item.id !== 'gitlab-token')
       .map((item) => (item.id === 'github' || item.id === 'gitlab' ? familyOption(item.id) : { value: item.id, label: item.label })),
     { value: 'custom', label: t('scheduler.editor.webhook.sourceCustom') },

@@ -1,6 +1,6 @@
 import type { AgentKind, ProviderWireProtocol } from '@cindy/model-providers';
 
-export type LocalProviderSource = 'alma' | 'cc-switch' | 'claude-code' | 'codex' | 'opencode';
+export type LocalProviderSource = 'alma' | 'cc-switch' | 'claude-code' | 'codex' | 'opencode' | 'dsh';
 export type LocalProviderIssue =
   | 'missing'
   | 'readFailed'

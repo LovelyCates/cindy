@@ -54,6 +54,8 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { Tip } from '@/components/ui/tooltip';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
+import { LocalCliChoice } from '@/features/plugin/LocalCliChoice';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useSignInToCindy } from '@/hooks/useSignInToCindy';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/lib/toast';
@@ -2668,6 +2670,7 @@ export function ProvidersSection({ routing = false, onRoutingChange }: {
     modelId: string;
     agent?: AgentKind;
   } | null>(null);
+  const [showLocalCli, setShowLocalCli] = useState(false);
   const [providerImportId, setProviderImportId] = useState<string | string[] | null>(null);
   const closeProviderImport = useCallback(() => setProviderImportId(null), []);
   const finishProviderImport = useCallback(
@@ -3105,7 +3108,7 @@ export function ProvidersSection({ routing = false, onRoutingChange }: {
     setSearchParams(next, { replace: true });
   }, [loading, searchParams, setSearchParams, byId, listProviders, selectProvider]);
 
-  const showCindySignin = !byId.has('xd');
+  const showCindySignin = !isRendererIntranetEdition() && !byId.has('xd');
   const cindySigninActive =
     showCindySignin &&
     (selectedId === CINDY_SIGNIN_ID || (selectedId == null && listProviders.length === 0));
@@ -3782,7 +3785,10 @@ export function ProvidersSection({ routing = false, onRoutingChange }: {
         <SettingsPageHeader
           title={t('settings.providers.title')}
           description={privateRouting ? t('modelGroups.hiddenAccountsHint') : t('settings.providers.subtitle')}
-          action={effectiveRouting ? (
+          action={isRendererIntranetEdition() && can('localAppImport') ? (
+            <button type="button" aria-expanded={showLocalCli} className="rounded-full border px-4 py-2 text-13"
+              onClick={() => setShowLocalCli(open => !open)}>本机 OpenCode / DSH</button>
+          ) : effectiveRouting ? (
             <div className="flex flex-wrap items-center justify-end gap-3">
               <label className="flex min-h-8 cursor-pointer items-center gap-2 text-13 text-[var(--text-primary)]">
                 {t('modelGroups.hideAccounts')}
@@ -3791,8 +3797,15 @@ export function ProvidersSection({ routing = false, onRoutingChange }: {
               </label>
               {!privateRouting && can('shareJoin') && <ProviderSharePasteButton />}
             </div>
-          ) : can('shareJoin') ? <ProviderSharePasteButton /> : undefined}
+          ) : !isRendererIntranetEdition() && can('shareJoin') ? <ProviderSharePasteButton /> : undefined}
         />
+        {showLocalCli && isRendererIntranetEdition() && can('localAppImport') && (
+          <div className="mt-3 max-h-[45vh] space-y-2 overflow-y-auto">
+            <p className="text-13">在新对话中选择引擎和模型。使用本机配置时，无需重复添加供应商。</p>
+            <LocalCliChoice id="opencode-acp" />
+            <LocalCliChoice id="dsh-acp" />
+          </div>
+        )}
       </div>
 
       {catalogError && <LocalModelCatalogNotice failure={catalogError} onRetry={refetch} />}

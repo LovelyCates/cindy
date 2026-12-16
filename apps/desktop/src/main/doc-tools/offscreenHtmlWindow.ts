@@ -3,6 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { BrowserWindow, app } from 'electron';
+import { installSessionWebRequestGuard } from '@cindy/intranet-edition/chromium-guard';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 
 export interface OffscreenRequestPolicy {
   entryFileUrl?: string;
@@ -115,11 +117,14 @@ export function isAllowedOffscreenResourceUrl(
   return false;
 }
 
-export function lockOffscreenRequests(
+export async function lockOffscreenRequests(
   win: BrowserWindow,
   policy: OffscreenRequestPolicy,
-): void {
+): Promise<void> {
   const session = win.webContents.session;
+  // Each render gets a fresh partition. Its first request must wait for the
+  // session-created guard to finish configuring the proxy and connections.
+  if (isIntranetEdition()) await installSessionWebRequestGuard(session);
   session.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
   session.setPermissionCheckHandler(() => false);
   session.on('will-download', (event) => event.preventDefault());

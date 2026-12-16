@@ -1,4 +1,5 @@
 import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
+import { installSessionWebRequestGuard } from '@cindy/intranet-edition/chromium-guard';
 import { BrowserWindow, session, webContents, type CustomScheme } from 'electron';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -603,6 +604,11 @@ class ElectronSandboxHandle implements SandboxHandle {
 
   async load(): Promise<void> {
     if (!this.win) throw new Error('sandbox already destroyed');
+    // Each plugin has its own partition. The default session becoming ready is insufficient.
+    if (isIntranetEdition()) {
+      await installSessionWebRequestGuard(this.win.webContents.session);
+      if (!this.win || this.destroyed) throw new Error('sandbox destroyed during initialization');
+    }
     await this.win.loadURL(`${SCHEME}://${this.ghost.manifest.id}${GHOST_BOOT_PATH}`);
   }
 

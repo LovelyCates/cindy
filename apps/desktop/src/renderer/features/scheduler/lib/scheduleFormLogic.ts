@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 /**
  * scheduleFormLogic — Schedule 表单的纯函数层(无 React / window 依赖)
  * ---------------------------------------------------------------------------
@@ -730,8 +731,8 @@ export function buildScheduleInput(form: ScheduleFormState): CreateScheduleInput
     ...(form.groupDelivery === undefined ? {} : { groupDelivery: form.groupDelivery }),
     notify: {
       desktop: form.notifyDesktop,
-      feishu: form.notifyFeishu,
-      wecomGroup: form.notifyWecomGroup === true,
+      feishu: !isRendererIntranetEdition() && form.notifyFeishu,
+      wecomGroup: !isRendererIntranetEdition() && form.notifyWecomGroup === true,
     },
   };
 

@@ -179,15 +179,15 @@ async function renderScreenshotOnce(
     const target = win;
     const allowedOrigin = loopbackUrl?.origin;
     lockOffscreenNavigation(target, allowedOrigin);
-    lockOffscreenRequests(target, {
-      ...(entryFilePath ? { entryFileUrl: pathToFileURL(entryFilePath).href } : {}),
-      ...(allowedOrigin ? { allowedOrigin } : {}),
-      onBlocked: () => {
-        blockedRequests += 1;
-      },
-    });
 
     const work = (async (): Promise<BrowserRenderScreenshotOutput> => {
+      await lockOffscreenRequests(target, {
+        ...(entryFilePath ? { entryFileUrl: pathToFileURL(entryFilePath).href } : {}),
+        ...(allowedOrigin ? { allowedOrigin } : {}),
+        onBlocked: () => {
+          blockedRequests += 1;
+        },
+      });
       const failure = createWindowFailurePromise(target);
       await Promise.race([target.loadURL('about:blank'), failure]);
 

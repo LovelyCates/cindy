@@ -6541,6 +6541,10 @@ interface ElectronAPI {
      * Opens or closes one engine of this computer for the owner's other computers
      * (PluginEngineView.remoteUse). The new state also arrives through onPluginEnginesChanged.
      */
+    localCliChoice?: (id: string, choice?: string) => Promise<{
+      choices: { file: string; source: string; version?: string }[];
+      automatic: string; selected: string; binary: string;
+    } | null>;
     setPluginEngineRemoteUse?: (key: string, enabled: boolean) => Promise<{ supported: boolean; enabled: boolean }>;
     /**
      * Renames, hides or turns off one engine of this computer, or turns some of its models off

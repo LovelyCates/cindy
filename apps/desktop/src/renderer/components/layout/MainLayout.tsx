@@ -634,7 +634,7 @@ export function MainLayout() {
     dismiss: dismissNotice,
     onOpen: openNotice,
     onOpenVersion: openVersionNotice,
-  } = useUpdateNotice({ disableAutoFetch: isSecondaryWindow() });
+  } = useUpdateNotice({ disableAutoFetch: isRendererIntranetEdition() || isSecondaryWindow() });
   const legalTermsGateBlocking = useLegalTermsGateBlocking();
   const navigate = useNavigate();
   const location = useLocation();
@@ -902,14 +902,17 @@ export function MainLayout() {
         return;
       }
       if (payload.type === 'chat-invite') {
+        if (isRendererIntranetEdition()) return;
         requestChatInvite(payload.token);
         return;
       }
       if (payload.type === 'chat-invite-malformed') {
+        if (isRendererIntranetEdition()) return;
         reportMalformedChatInvite();
         return;
       }
       if (payload.type === 'public-group') {
+        if (isRendererIntranetEdition()) return;
         requestPublicGroup(payload.address);
         return;
       }
@@ -1585,9 +1588,11 @@ export function MainLayout() {
           }
           break;
         case 'check-for-updates':
+          if (isRendererIntranetEdition()) break;
           void checkForUpdateWithToast(t);
           break;
         case 'open-release-notes':
+          if (isRendererIntranetEdition()) break;
           openNotice();
           break;
         case 'open-help':
@@ -1595,7 +1600,7 @@ export function MainLayout() {
           navigate('/settings?tab=help&openPanel=help');
           break;
         case 'open-issues':
-          navigate('/issues');
+          if (!isRendererIntranetEdition()) navigate('/issues');
           break;
         case 'open-performance-trace':
           openPerformanceTrace();
@@ -1943,7 +1948,7 @@ export function MainLayout() {
           navigate('/skillhub/local');
           return true;
         case 'feedback':
-          navigate('/issues');
+          if (!isRendererIntranetEdition()) navigate('/issues');
           return true;
         case 'openFolder':
           navigate('/cc-agent/new', { state: makeFolderPickerNewMakerRouteState() });
@@ -2150,7 +2155,7 @@ export function MainLayout() {
       isCollapsed={sidebarPeek.isPeekVisible ? false : isSidebarCollapsed || isRailMode}
     >
       <CompanionShortcutBindings />
-      <FirstRunGuideHost />
+      {!isRendererIntranetEdition() && <FirstRunGuideHost />}
       {!isSecondaryWindow() && <PrimaryWindowAgentIslandRemoteSync />}
       {!isSecondaryWindow() && <PrimaryWindowStartupToasts />}
       {!isSecondaryWindow() && (
@@ -2411,7 +2416,7 @@ export function MainLayout() {
 
       </div>
       <FloatingUpdateBanner
-        enabled={isSettingsRoute || isSidebarCollapsed || isRailMode}
+        enabled={!isRendererIntranetEdition() && (isSettingsRoute || isSidebarCollapsed || isRailMode)}
         ownsPrerequisiteDialogs={isSettingsRoute}
         onOpenVersionNotice={openVersionNotice}
       />
@@ -2433,10 +2438,10 @@ export function MainLayout() {
           <StartupRecoveryDialogs suspended={Boolean(releaseNotes && noticeOpen) || legalTermsGateBlocking} />
         </Suspense>
       )}
-      <FeishuConflictDialogHost />
+      {!isRendererIntranetEdition() && <FeishuConflictDialogHost />}
       <ProviderShareGlobalHost manualOnly={isSecondaryWindow()} />
       <RelayShareGlobalHost manualOnly={isSecondaryWindow()} />
-      {!isSecondaryWindow() && <ChatInviteHost />}
+      {!isRendererIntranetEdition() && !isSecondaryWindow() && <ChatInviteHost />}
       {isSecondaryWindow() ? <RemoteVoiceCallSurface /> : <GlobalVoiceCallHost />}
       {sharedTaskInvitation && !legalTermsGateBlocking && (
         <Suspense fallback={null}>
@@ -2463,7 +2468,7 @@ export function MainLayout() {
       <DeviceStatusModalHost />
       <NewDeviceArrivalNotice sidebarVisible={!isSettingsRoute && !isSidebarCollapsed && !isRailMode} />
       <DeviceIdentityConflictNotice />
-      <LegalTermsUpdateGate />
+      {!isRendererIntranetEdition() && <LegalTermsUpdateGate />}
       {commandPaletteState.open && !legalTermsGateBlocking && (
         <Suspense fallback={null}>
           <CommandPaletteDialog

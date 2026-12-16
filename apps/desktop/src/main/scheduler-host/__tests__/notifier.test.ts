@@ -101,6 +101,23 @@ describe('DesktopNotifier desktop status mapping', () => {
     readScheduleNotificationTeammate.mockReset().mockResolvedValue(undefined);
   });
 
+  it('keeps desktop alerts and suppresses old external delivery settings in intranet builds', async () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    try {
+      const { notifier, sendMarkdownText, publishMarkdown } = createNotifier();
+      await notifier.notify({
+        ...schedule,
+        notify: { desktop: true, feishu: true, wecomGroup: true },
+      }, run('success'));
+      expect(showDesktopSessionEvent).toHaveBeenCalledOnce();
+      expect(sendMarkdownText).not.toHaveBeenCalled();
+      expect(publishMarkdown).not.toHaveBeenCalled();
+      expect(sendMobileSessionNotify).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('announces pending delivery as a completed run and retains its output', async () => {
     const { notifier } = createNotifier();
     await notifier.notify(schedule, { ...run('success'), groupNeedsConfirmation: true, resultText: 'fixture output' });

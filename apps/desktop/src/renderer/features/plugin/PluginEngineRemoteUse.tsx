@@ -14,11 +14,13 @@ import { toast } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 import { isPureHostRoutedPluginEngine, type PluginEngineView } from '../../../shared/pluginEngines';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 
 export function usePluginRemoteUseEngines(ghostId: string | null | undefined, enabled = true): readonly PluginEngineView[] {
-  const engines = usePluginEngines(enabled && !!ghostId);
+  const intranet = isRendererIntranetEdition();
+  const engines = usePluginEngines(!intranet && enabled && !!ghostId);
   const writable = typeof window.electronAPI?.maker?.setPluginEngineRemoteUse === 'function';
-  if (!ghostId || !writable) return NO_ENGINES;
+  if (intranet || !ghostId || !writable) return NO_ENGINES;
   const own = engines.filter((engine) => engine.ghostId === ghostId && !isPureHostRoutedPluginEngine(engine));
   return own.length === 0 ? NO_ENGINES : own;
 }

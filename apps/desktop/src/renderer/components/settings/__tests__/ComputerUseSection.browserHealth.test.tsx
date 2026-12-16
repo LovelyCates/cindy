@@ -689,6 +689,21 @@ describe('ComputerUseSection browser backend health loading', () => {
     expect(screen.queryByText('settings.computerUse.browserBackend.userBrowserSetup.installExtensionTitle')).toBeNull();
   });
 
+  it('keeps local browser diagnostics without a public download button in intranet mode', async () => {
+    vi.stubGlobal('__CINDY_INTRANET_EDITION_TEST__', true);
+    try {
+      api.getBackendState.mockResolvedValue({ active: 'user-browser' });
+      api.getBackendHealth.mockResolvedValue({
+        active: 'user-browser', status: 'error', reason: 'browser-missing', canRecover: false,
+      });
+      render(<ComputerUseSection workingDir="/tmp/project" />);
+      await screen.findByText('settings.computerUse.browserBackend.userBrowserSetup.installBrowserTitle');
+      expect(screen.queryByRole('button', { name: 'settings.computerUse.browser.download' })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('asks for Chrome first when no browser for My browser is installed', async () => {
     const openExtensionStore = vi.fn().mockResolvedValue({ ok: true });
     Object.assign(window.electronAPI.browserBackend, { openExtensionStore });

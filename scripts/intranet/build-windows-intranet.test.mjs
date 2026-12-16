@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +16,38 @@ const fetchPhase = driver.slice(driver.indexOf('function Invoke-Fetch'), driver.
 const packagePhase = driver.slice(driver.indexOf('function Invoke-OfflinePackage'), driver.indexOf('$environmentNames'));
 const windowsJob = workflow.slice(workflow.indexOf('  package-windows-intranet:'));
 
+test('OpenCode forwards virtual desktop stdin to ACP and drains its reply before exit', t => {
+  const dir = mkdtempSync(join(tmpdir(), 'cindy virtual input '));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const source = read('./plugins.patch').split('+++ b/opencode-acp/opencode-acp.mjs\n')[1]
+    .split('\ndiff --git ')[0].split('\n').slice(1).map(line => line.slice(1)).join('\n') + '\n';
+  const sha = bytes => createHash('sha256').update(bytes).digest('hex');
+  assert.equal(sha(source), JSON.parse(read('./approved-seeds.json')).files['official/opencode-acp/opencode-acp.mjs']);
+  writeFileSync(join(dir, 'wrapper.mjs'), source);
+  // Node stands in for the managed executable. The "acp" argument loads this echo fixture.
+  writeFileSync(join(dir, 'acp'), 'process.stdin.pipe(process.stdout);');
+  const policy = {
+    binary: process.execPath, sha256: sha(readFileSync(process.execPath)), mode: 'host',
+    home: dir, configHome: dir, dataHome: dir, stateHome: dir, cacheHome: dir,
+  };
+  const script = [
+    "import { PassThrough } from 'node:stream';",
+    "import { start } from './wrapper.mjs';",
+    'const virtual = new PassThrough();',
+    "Object.defineProperty(process, 'stdin', { value: virtual });",
+    'start(' + JSON.stringify(policy) + ', {',
+    "  SystemRoot: process.env.SystemRoot, CINDY_HOST_MODEL_PROXY_URL: 'http://127.0.0.1:12345/v1',",
+    "  CINDY_HOST_MODEL_PROXY_TOKEN: 'fixture', CINDY_HOST_MODEL_PROTOCOL: 'openai-chat', CINDY_HOST_MODEL_ID: 'fixture'",
+    '});',
+    "virtual.end('initialize\\nprompt\\n');",
+  ].join('\n');
+  writeFileSync(join(dir, 'desktop.mjs'), script);
+  const reply = execFileSync(process.execPath, ['desktop.mjs'], {
+    cwd: dir, input: '', encoding: 'utf8', timeout: 12000, windowsHide: true,
+  });
+  assert.equal(reply, 'initialize\nprompt\n');
+});
+
 function assertInOrder(source, ...fragments) {
   let offset = 0;
   for (const fragment of fragments) {
@@ -23,6 +56,24 @@ function assertInOrder(source, ...fragments) {
     offset = index + fragment.length;
   }
 }
+
+test('intranet startup waits for the default session before creating the first window', () => {
+  const main = read('../../apps/desktop/src/main/bootstrap-electron.ts');
+  assertInOrder(main, 'async function initializeReadyDesktop()',
+    'await installSessionWebRequestGuard(session.defaultSession)',
+    'startupWindowCreationAllowed = true', 'createWindow();');
+});
+
+test('intranet packages leave the standard desktop protocols and shell integrations alone', () => {
+  const main = read('../../apps/desktop/src/main/bootstrap-electron.ts');
+  const forge = read('../../apps/desktop/forge.config.ts');
+  assert.match(main, /!isIntranetEdition\(\)\) registerDeepLinkProtocol\(\)/);
+  assertInOrder(main, 'registerPackagedOsIntegrations: () => {', 'if (isIntranetEdition()) return;',
+    'registerFolderContextMenu()', 'registerCindyFileAssociation()', 'healWindowsShortcuts()');
+  assert.ok(forge.includes("intranet ? 'CindyIntranet' : brandExecutableName"));
+  assert.ok(forge.includes("include: intranet ? null : 'resources/installer.nsh'"));
+  assert.ok(forge.includes('protocols: intranet ? [] :'));
+});
 
 test('connected fetch clears the fail-closed setting before touching pnpm and pinned material', () => {
   assertInOrder(fetchPhase, 'Remove-Item Env:CINDY_EDITION', 'Assert-PeFile $sqlite 10KB',

@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 import { Spinner } from '@/components/ui/spinner';
 import type { BotSettingsTarget } from '@/features/bots/botSettingsTarget';
@@ -356,7 +357,7 @@ function BotGlanceTabBodyInner({
     return buildSessionSourceLabelMap(sessions, projects, t('ccAgent.sidebar.dialogues'), t('settings.cindyMake.title'), sessionRowKey);
   }, [data.allTasks, localProjectInfo, remoteProjectInfo, t]);
 
-  const activeSubTab: BotGlanceSubTab = state.activeSubTab ?? 'overview';
+  const activeSubTab: BotGlanceSubTab = isRendererIntranetEdition() && state.activeSubTab === 'channels' ? 'overview' : state.activeSubTab ?? 'overview';
 
   const switchSubTab = useCallback(
     (next: BotGlanceSubTab) => {
@@ -445,11 +446,11 @@ function BotGlanceTabBodyInner({
       badge: data.inboxCount > 0 ? data.inboxCount : undefined,
       badgeAccent: true,
     },
-    {
-      id: 'channels',
+    ...(isRendererIntranetEdition() ? [] : [{
+      id: 'channels' as const,
       label: t('bots.channels.title'),
       icon: <Radio size={13} aria-hidden />,
-    },
+    }]),
     {
       id: 'memory',
       label: t('bots.memory.title'),

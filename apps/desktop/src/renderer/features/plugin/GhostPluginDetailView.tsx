@@ -39,6 +39,7 @@ import { GhostAccountReuseSection } from './GhostAccountReuseSection';
 import { PluginBackgroundTasksSection } from './PluginBackgroundTasksSection';
 import { PluginControlPointsSection } from './PluginControlPointsSection';
 import { PluginEngineRemoteUseCards, usePluginRemoteUseEngines } from './PluginEngineRemoteUse';
+import { LocalCliChoice } from './LocalCliChoice';
 import { PluginEngineIcon } from '@/components/icons/PluginEngineIcon';
 import { providerShareGate } from '@/features/provider-share/providerShareFormat';
 import { ProviderShareManagePage } from '@/features/provider-share/ProviderShareManagePage';
@@ -606,6 +607,9 @@ export function GhostPluginDetailView({
                   </div>
                 )
               ) : null}
+              {!remote && ghost && (detail.id === 'opencode-acp' || detail.id === 'dsh-acp') && (
+                <LocalCliChoice key={detail.id} id={detail.id} />
+              )}
               <PluginEngineRemoteUseCards
                 engines={remoteUseEngines}
                 onManageShare={(engine) => setShareManageSelection({ ghostId: detail.id, engineKey: engine.key })}

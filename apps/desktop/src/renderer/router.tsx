@@ -177,7 +177,8 @@ export const router = createHashRouter([
                   },
                   {
                     path: 'issues',
-                    lazy: () =>
+                    element: intranet ? <Navigate to="/" replace /> : undefined,
+                    lazy: intranet ? undefined : () =>
                       import('@/features/issue-tracker/IssueTrackerFeatureLayout').then(({ IssueTrackerFeatureLayout }) => ({
                         Component: IssueTrackerFeatureLayout,
                       })),

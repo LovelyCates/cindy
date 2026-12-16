@@ -475,7 +475,7 @@ function SettingsViewContent() {
   const requestedEntry = selectedPluginPage
     ? pluginSearchDocuments.find(document => document.page.id === selectedPluginPage.id && document.entry.id === rawSection)?.entry ?? null
     : resolveSettingsSearchEntry(activeTab, searchParams.get('section'));
-  const hiddenSearchEntry = intranet && (requestedEntry?.targetId === generalSettings.user.targetId ||
+  const hiddenSearchEntry = intranet && (requestedEntry?.targetId === generalSettings.user.targetId || requestedEntry?.targetId === generalSettings.firstRunGuide.targetId ||
     (requestedEntry?.tab === 'remote-control' && requestedEntry.targetId !== localAgentSettings.connections.targetId));
   const searchEntry = hiddenSearchEntry || piExtensionsPanelOpen || memoryPanelOpen || (requestedEntry?.isVisible && !requestedEntry.isVisible(searchContext))
     ? null : requestedEntry;
@@ -501,7 +501,7 @@ function SettingsViewContent() {
             requestedQuery={searchParams.get('query') ?? ''}
             tabIds={visibleTabIds}
             searchContext={searchContext}
-            allowSearchEntry={intranet ? entry => entry.targetId !== generalSettings.user.targetId &&
+            allowSearchEntry={intranet ? entry => entry.targetId !== generalSettings.user.targetId && entry.targetId !== generalSettings.firstRunGuide.targetId &&
               (entry.tab !== 'remote-control' || entry.targetId === localAgentSettings.connections.targetId) : undefined}
             activeTab={activeTab === 'model-groups' ? 'providers' : activeTab}
             activePanelId={piExtensionsPanelOpen ? piPanelId : undefined}
@@ -635,6 +635,7 @@ function SettingsViewContent() {
                   </SettingsSection>
                 </section>
 
+                {!intranet && <>
                 <section id={generalSettings.firstRunGuide.targetId} aria-label={t(generalSettings.firstRunGuide.titleKey)}>
                   <FirstRunGuideSection />
                 </section>
@@ -642,6 +643,7 @@ function SettingsViewContent() {
                 <section id="settings-setup-migration" aria-label={t('setupMigration.settings.title')}>
                   <SetupMigrationSection />
                 </section>
+                </>}
 
                 <section id={generalSettings.experimental.targetId} aria-label={t(generalSettings.experimental.titleKey)}>
                   <ExperimentalSection />

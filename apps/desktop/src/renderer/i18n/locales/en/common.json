@@ -3311,6 +3311,7 @@
       "analyticsDisabledToast": "Usage statistics disabled",
       "analyticsSaveFailed": "Failed to save usage statistics settings",
       "debugLogLabel": "Debug logs",
+      "intranetDebugLogDescription": "Write detailed local logs that may include request URLs. Turn off after troubleshooting.",
       "debugLogDescription": "When enabled, emits verbose debug logs: main/maker logger raised to debug level; new Claude Code sessions also log API request URL/status/latency, Node-level DNS/TCP/TLS handshake timing, and SDK internals. Output is large — turn off after troubleshooting. Always on in dev mode.",
       "legal": {
         "termsOfServiceLabel": "Terms of Service",

@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import type { Schedule } from '@cindy/maker-scheduler';
 import { parseScheduleDeadline } from '@cindy/maker-shared/schedule-form';
 import { PLUGIN_ENGINE_DEFAULT_MODEL } from '@/lib/pluginEngineSelection';
@@ -112,8 +113,8 @@ export function formToProjectConfig(
     preRunHook: buildPreRunHook(form) ?? undefined,
     notify: {
       desktop: form.notifyDesktop,
-      feishu: form.notifyFeishu,
-      wecomGroup: form.notifyWecomGroup === true,
+      feishu: !isRendererIntranetEdition() && form.notifyFeishu,
+      wecomGroup: !isRendererIntranetEdition() && form.notifyWecomGroup === true,
     },
   };
 }

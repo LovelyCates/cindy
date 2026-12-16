@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { newerGroupSummary, withBotGroupMembership } from './botGroupRouteDetail';
 import { clearBotGroupDetails, forgetBotGroupDetail, patchBotGroupDetailRead, preloadBotGroupDetail } from './botGroupDetailCache';
 import { useCallback, useSyncExternalStore } from 'react';
@@ -275,7 +276,9 @@ function runRefreshBotGroups(mode: 'passive' | 'explicit'): void {
       const result = await api.listBotGroups();
       if (!isCurrent()) return;
       if (result.ok) { readFailures = 0; retryDeadline = 0; retryHaltedAuthCode = null; listReadVersion++; }
-      else handleReadFailure(isNonRetryableChatAuthErrorCode(result.errorCode) ? result.errorCode : undefined, result.retryAt);
+      else if (!(isRendererIntranetEdition() && result.errorCode === 'CHAT_UNAVAILABLE')) {
+        handleReadFailure(isNonRetryableChatAuthErrorCode(result.errorCode) ? result.errorCode : undefined, result.retryAt);
+      }
       let nextGroups = result.ok ? visibleGroups(result.groups) : [];
       if (result.ok) {
         const needsPersistedMembers = nextGroups.some(group => (group.archived || group.dissolvedAt) && group.members.length === 0);

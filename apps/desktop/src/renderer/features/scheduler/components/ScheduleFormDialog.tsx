@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -224,7 +225,7 @@ export function ScheduleFormDialog({
   const formApi = useScheduleForm(initial);
   const [webhookReceiverReady, setWebhookReceiverReady] = useState(false);
   useEffect(() => {
-    if (!open || isTargetHostOffline) {
+    if (isRendererIntranetEdition() || !open || isTargetHostOffline) {
       setWebhookReceiverReady(false);
       return;
     }
@@ -1659,7 +1660,7 @@ export function ScheduleFormDialog({
                           onValueChange={(mode) => {
                             if (mode === triggerMode) return;
                             preserveTriggerScrollPosition();
-                            if (mode === 'webhook' && !webhookReceiverReady && !pluginEventsAvailable) {
+                            if (mode === 'webhook' && !isRendererIntranetEdition() && !webhookReceiverReady && !pluginEventsAvailable) {
                               enterGithubItemPending();
                             } else {
                               if (form.prEnabled) setField('prEnabled', false);
@@ -1674,7 +1675,7 @@ export function ScheduleFormDialog({
                           options={[
                             { value: 'automatic', label: t('scheduler.editor.trigger.timed') },
                             { value: 'manually', label: t('scheduler.editor.fields.manually') },
-                            ...(!isProjectAutomationMode || eventMode ? [{ value: 'webhook', label: t('scheduler.editor.trigger.event') }] : []),
+                            ...((!isProjectAutomationMode || eventMode) && (!isRendererIntranetEdition() || pluginEventsAvailable || form.webhookPreset === 'plugin') ? [{ value: 'webhook', label: t('scheduler.editor.trigger.event') }] : []),
                           ]}
                         />
                         {triggerMode === 'automatic' && (
@@ -2327,7 +2328,7 @@ export function ScheduleFormDialog({
                             {t('scheduler.editor.fields.silentRun')}
                           </label>
                         </div>
-                        {feishuBotReady ? (
+                        {!isRendererIntranetEdition() && (feishuBotReady ? (
                           <label
                             className={cn(
                               'inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-full px-1.5',
@@ -2354,8 +2355,8 @@ export function ScheduleFormDialog({
                           >
                             {t('scheduler.editor.fields.configFeishu')}
                           </button>
-                        )}
-                        {wecomGroupReady ? (
+                        ))}
+                        {!isRendererIntranetEdition() && (wecomGroupReady ? (
                           <label
                             className={cn(
                               'inline-flex h-[34px] cursor-pointer items-center gap-2 rounded-full px-1.5',
@@ -2384,7 +2385,7 @@ export function ScheduleFormDialog({
                           >
                             {t('scheduler.editor.fields.configWecomGroup')}
                           </button>
-                        )}
+                        ))}
                         {!isProjectAutomationMode && (cindyGroups.length > 0 || form.groupDelivery) && (
                           <label
                             className={cn(

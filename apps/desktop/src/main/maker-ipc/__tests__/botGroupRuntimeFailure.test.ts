@@ -49,6 +49,7 @@ describe('group runtime failure diagnostics', () => {
     [{ errorStatus: 429, usageLimit: false }, 'RATE_LIMITED'],
     [{ message: 'Too many requests', errorStatus: 429, usageLimit: true }, 'RATE_LIMITED'],
     [{ sdkError: 'rate_limit', message: 'ExceededBudget', errorStatus: 429, usageLimit: true }, 'QUOTA_EXCEEDED'],
+    [{ code: 'LAZY_CREATE_FAILED', message: '[NO_MODEL] 请在设置 → 模型供应商中添加或导入内网模型，再为当前任务选择该模型。' }, 'MODEL_UNAVAILABLE'],
     [{ sdkError: 'model_not_found' }, 'MODEL_UNAVAILABLE'],
     [{ code: 'NO_MODEL', message: 'private preparation details' }, 'MODEL_UNAVAILABLE'],
     [{ code: 'LAZY_CREATE_FAILED', message: '[REMOTE_AGENT_BUSY] [DEVICE_LIMIT] private preparation details' }, 'REMOTE_DEVICE_LIMIT'],

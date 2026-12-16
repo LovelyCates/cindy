@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { prChecksInFlight, prNumberLabel } from '@cindy/maker-shared';
 
 import {
@@ -113,7 +114,7 @@ function GitContextBadgeContent({ session }: { session: Session }) {
         </Tooltip.Root>
       )}
 
-      {prRefs.slice(0, MAX_STATUS_QUERIES).map((ref, index) => (
+      {!isRendererIntranetEdition() && prRefs.slice(0, MAX_STATUS_QUERIES).map((ref, index) => (
         <PrChip
           key={ref.id}
           className={

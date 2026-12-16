@@ -593,7 +593,7 @@ export function AddProviderWizard({
     !ollamaAlreadyAdded &&
     ollamaMatchesQuery &&
     (Boolean(q) || (localProbe.ready && !recommendsOllama));
-  const showLlamaCppInList = api.localRuntimes && (!q || 'llama.cpp'.includes(q)) && !providers.some(p => p.id === MANAGED_LLAMACPP_PROVIDER_ID);
+  const showLlamaCppInList = !intranetEdition && api.localRuntimes && (!q || 'llama.cpp'.includes(q)) && !providers.some(p => p.id === MANAGED_LLAMACPP_PROVIDER_ID);
   const listedOauth = q
     ? filteredOauth
     : filteredOauth.filter((p) => !recommendedOauthIds.has(p.id));
@@ -768,7 +768,7 @@ export function AddProviderWizard({
 
   const llamaCppEntryConsumed = useRef(false);
   useEffect(() => {
-    if (entry?.kind !== 'llamacpp' || llamaCppEntryConsumed.current) return;
+    if (isRendererIntranetEdition() || entry?.kind !== 'llamacpp' || llamaCppEntryConsumed.current) return;
     llamaCppEntryConsumed.current = true;
     void connectLlamaCpp();
   }, [entry, connectLlamaCpp]);

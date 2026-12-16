@@ -28,7 +28,8 @@ vi.mock('../../maker-host/pluginEngineModelCache.js', async (importOriginal) => 
   const actual = await importOriginal<typeof import('../../maker-host/pluginEngineModelCache.js')>();
   return {
     ...actual,
-    getCachedPluginHarnessModels: () => [],
+    getCachedPluginHarnessModels: (key: string) => key === 'dsh-acp:dsh'
+      ? [{ id: 'stale', displayName: 'Previous session' }] : [],
   };
 });
 const remoteAccess = vi.hoisted(() => ({ allowed: new Set<string>() }));
@@ -155,6 +156,46 @@ describe('plugin engines with the settings from Settings → Model providers', (
     expect(listPluginEngineViewsWithDetails()[0]?.reportedModelDetails).toBeUndefined();
     expect(ipc.pushes.at(-1)?.[0]?.reportedModelDetails).toBeUndefined();
     expect(catalogueChanged).not.toHaveBeenCalled();
+  });
+
+  it('offers native models alongside optional Cindy routing for a local CLI', () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    try {
+      const ipc = register([dsh({
+        key: 'dsh-acp:dsh', ghostId: 'dsh-acp', standaloneProvider: true,
+        models: [{ id: 'native', name: 'Local model' }],
+        hostModelRouting: { protocols: ['anthropic-messages'] },
+      })]);
+      expect(ipc.list()[0]).toMatchObject({
+        standaloneProvider: true, models: [{ id: 'native', displayName: 'Local model' }],
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('does not offer previously cached standalone models for a local routed engine', () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    try {
+      const ipc = register([dsh({
+        key: 'dsh-acp:dsh', ghostId: 'dsh-acp', models: [],
+        hostModelRouting: { protocols: ['anthropic-messages'] },
+      })]);
+      expect(ipc.list()[0]?.models).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('uses ask instead of advertising unsupported auto-review on managed OpenCode', () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    try {
+      const ipc = register([dsh({ ghostId: 'opencode-acp', harnessId: 'opencode', key: 'opencode-acp:opencode' })]);
+      expect(ipc.list()[0]?.permissionModes.map(mode => mode.id)).toEqual(['ask', 'bypassPermissions']);
+      expect(ipc.list()[0]?.defaultPermissionMode).toBe('ask');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it('lists an engine exactly as its plugin declares it until the user changes something', () => {

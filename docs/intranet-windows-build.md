@@ -45,7 +45,19 @@ node scripts/intranet/verify-seeds.cjs apps/desktop/resources/builtin-ghosts
 
 ### Windows 插件启动策略
 
-在主仓用 PowerShell 7 运行 `node scripts/intranet/plugin-policy-template.cjs | Set-Content -Encoding utf8NoBOM plugin-policy.json` 生成候选清单。管理员复核后，先为插件、外部 CLI 和后代进程落实系统出站策略，再将清单部署到仅管理员可写的 `C:\ProgramData\CindyIntranet`。缺少清单时，内源 Desktop 和 Host 拒绝启动 Node 插件。企业模型服务若使用私有 CA，在该目录放置 service-ca.pem，并在清单顶层设置 serviceCaSha256 为文件的小写十六进制 SHA-256。工具代理证书另由终端配置提供。OpenCode 还需要独立的 opencode-acp.json 与已核验的内源 CLI。
+Windows 桌面端对内置 DSH 和 OpenCode 使用构建时固定的入口和文件摘要，启动时校验。ProgramData 目录中的旧策略文件不再接管这两个引擎，也不会禁用本机版本选择。独立 Host 的部署机制保持原样。
+
+在“设置 → 插件”打开 DeepSeek Harness 或内网 OpenCode ACP。选择“自动检测”或按来源和路径固定一份 CLI，也可用“选择其他程序”选择可信目录下的 dsh.cmd、dsh.exe、opencode.cmd、opencode.exe 或对应的 -cli.exe。每个引擎独立保存选择。完全退出再打开 Cindy 以重新加载引擎。若选中的程序被移走，需重新选择或切回自动检测。固定路径无法防止原路径上的版本被覆盖。如需同时保留多个版本，请将不同版本放在各自独立的目录。
+
+自动检测在绝对 PATH、用户 npm、pnpm 和常用安装目录中查找 CLI，优先选择 exe，再检查注册的桌面安装目录。仅提供图形界面的 OpenCode.exe 不能作为 CLI。版本切换工具的暂存副本只供手动选择，清理该工具的暂存区会使对应路径失效。
+
+在“设置 → 模型供应商 → 本机 OpenCode / DSH”也可选择程序版本。默认走本机 CLI，DSH 读取 DSH_HOME 下的 ACP 配置和凭据，桌面端专属配置不一定适用于 ACP。OpenCode 每次启动读取本机 opencode.json 或 opencode.jsonc 中的供应商、模型和启用范围，使用本机认证存储。不会复制全局指令、MCP 或用户插件到启动配置。同一账号下的不同 CLI 版本可能共用模型和认证。
+
+选择 Cindy 内网模型时，可以使用宿主提供的回环代理。选择原生模型时，CLI 将任务上下文发往用户配置的服务，可能包含公网地址。生产环境应使用内网地址并独立约束终端出站。请勿将私有项目或密钥作为测试内容。
+
+发行基线为官方仓库固定提交加内源补丁。DSH 市场包 0.3.4 的运行文件与固定基线相同，保留上游许可与声明。市场包 SHA-256 为 0e3941bc7d31468ccfe28bfb40a9f6f684d7333d3a82af4ef9fc3e2597340b51。内源 OpenCode 0.1.3 为独立实现，与社区同名 0.1.4 的发行内容和权限行为不同。两者共用插件 ID，更新时须核对来源与摘要。
+
+以下策略文件仅涉及独立 Host 等受管部署。在主仓用 PowerShell 7 运行 `node scripts/intranet/plugin-policy-template.cjs | Set-Content -Encoding utf8NoBOM plugin-policy.json` 生成候选清单。管理员复核后，先为插件、外部 CLI 和后代进程落实系统出站策略，再将清单部署到仅管理员可写的 `C:\ProgramData\CindyIntranet`。受管模式下缺少清单时，受管 Host 拒绝启动 Node 插件。企业模型服务若使用私有 CA，在该目录放置 service-ca.pem，并在清单顶层设置 serviceCaSha256 为文件的小写十六进制 SHA-256。工具代理证书另由终端配置提供。受管 OpenCode 和 DSH 分别需要 opencode-acp.json、dsh-acp.json 与已核验的内源 CLI。
 
 清单只检查登记的入口和文件。它依赖目录权限，不验证企业签名，也无法约束任意原生进程的网络行为。Windows 安装测试前必须验证管理员目录权限、插件进程树隔离、真实模型直连、PTY 和 CLI 内 npm/pip 的代理日志。当前仅 PTY 有工具代理恢复逻辑，CLI 派生命令仍需单独接入受管工具执行服务。
 

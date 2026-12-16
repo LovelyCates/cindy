@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   canProbeModelCatalogTransport,
@@ -496,6 +497,7 @@ export function useAgentCapabilities(
   agentKind: AgentKind | null | undefined,
   deviceId?: string,
 ): UseAgentCapabilitiesResult {
+  if (isRendererIntranetEdition() && !deviceId && agentKind === 'pi') agentKind = null;
   const selectedKey = agentKind ? cacheKey(agentKind, deviceId) : null;
   const initialFresh = agentKind ? getCachedCapabilities(agentKind, deviceId) : null;
   const initialCapabilities = initialFresh ?? (

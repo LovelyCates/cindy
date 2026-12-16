@@ -103,9 +103,9 @@ const CINDY_REGION = resolveCindyRegion(
   process.env.CINDY_AUTH_REGION?.trim() || process.env.VITE_CINDY_AUTH_REGION,
 );
 process.env.VITE_CINDY_AUTH_REGION = CINDY_REGION;
-const CINDY_APP_ID = brandAppId(CINDY_REGION);
+const CINDY_APP_ID = intranet ? 'com.xd.cindy.intranet' : brandAppId(CINDY_REGION);
 const CINDY_UTI_PREFIX = brandBundleIdPrefix(CINDY_REGION);
-const CINDY_EXE = brandExecutableName(CINDY_REGION);
+const CINDY_EXE = intranet ? 'CindyIntranet' : brandExecutableName(CINDY_REGION);
 const UPDATER_EXE = `${BRAND_IDENTITY.updaterName}.exe`;
 
 const DISCORD_RUNTIME_DEPS = ['discord.js'];
@@ -1740,7 +1740,8 @@ if (isWin) {
           createStartMenuShortcut: true,
           shortcutName: CINDY_EXE,
           runAfterFinish: true,
-          include: 'resources/installer.nsh',
+          // The standard installer writes shared shell associations and login entries.
+          include: intranet ? null : 'resources/installer.nsh',
         },
       }),
     }),
@@ -1764,7 +1765,7 @@ const config: ForgeConfig = {
       FileDescription: BRAND_IDENTITY.displayName,
     },
     icon: 'resources/icon',
-    protocols: [
+    protocols: intranet ? [] : [
       { name: 'Cindy Deep Link', schemes: [...allDeepLinkSchemes()] },
     ],
     extendInfo: {

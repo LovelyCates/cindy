@@ -338,7 +338,7 @@ export function SkillhubHomeContent({
                     {t('skillhub.home.title')}
                   </h1>
                   <p className="mt-2 max-w-2xl text-14 leading-6 text-[var(--text-secondary)]">
-                    {t('skillhub.home.description')}
+                    {!intranet && t('skillhub.home.description')}
                   </p>
                 </div>
                 {deviceControl && <CatalogTargetControls computer={deviceControl} />}
@@ -625,7 +625,7 @@ function LocalGroup({
                     {displayDescription}
                   </span>
                 )}
-                {!intranet && <SkillPublishUpdateHint skill={s} knownCreator={active && sync?.exists === true && sync.isCreator === true} />}
+                {!isRendererIntranetEdition() && <SkillPublishUpdateHint skill={s} knownCreator={active && sync?.exists === true && sync.isCreator === true} />}
               </span>
               <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--text-secondary)] transition-[background-color,color,transform] group-hover:translate-x-0.5 group-hover:bg-[var(--surface-chip)] group-hover:text-[var(--text-primary)] group-active:translate-x-0 group-active:scale-95">
                 <ChevronRight size={15} strokeWidth={1.8} />

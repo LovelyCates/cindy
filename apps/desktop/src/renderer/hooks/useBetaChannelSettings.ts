@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useCallback, useEffect, useState } from 'react';
 
 export interface BetaChannelSettingsState {
@@ -43,6 +44,10 @@ export function useBetaChannelSettings(): {
   const [state, setState] = useState<BetaChannelSettingsState>(INITIAL);
 
   useEffect(() => {
+    if (isRendererIntranetEdition()) {
+      setState({ ...INITIAL, loading: false });
+      return;
+    }
     let cancelled = false;
     let latestSeq = 0;
     const applyPayload = (payload: BetaChannelSettingsPayload) => {

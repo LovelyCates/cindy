@@ -1,4 +1,6 @@
 import { linuxCutoverPaths } from './linuxCutoverBinding.js';
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '@cindy/intranet-edition/contracts';
+import { installSessionWebRequestGuard } from '@cindy/intranet-edition/chromium-guard';
 import { onceWebContentsEvent, onWebContentsEvent } from './webContentsEventHubCore.js';
 import { pendingManagedRetirement, requestManagedRetirement } from './profileHandoverLauncher.js';
 import { authenticatedClientSingleton, retireDesktopTransports } from './host-cutover-launch.js';
@@ -3194,7 +3196,7 @@ const lifecycleDbClientManager = createLifecycleDbClientManager({
   createInprocClient: (options) => createInprocDbClient(options),
   setCurrentDbClient(client, userId) {
     setCurrentDbClient(client, userId);
-    usageReporting.prepareTokenReporting();
+    if (!isIntranetEdition()) usageReporting.prepareTokenReporting();
   },
   clearCurrentDbClient(client) {
     if (!client || tryGetDbClient() === client) stopVideoSettlementRecovery();
@@ -4307,6 +4309,7 @@ function installApplicationMenu(
         },
         {
           label: labels.checkForUpdates,
+          visible: !isIntranetEdition(),
           click: () =>
             dispatchApplicationMenuCommand(mainWindow, 'check-for-updates', {
               activateWindow: false,
@@ -4372,10 +4375,12 @@ function installApplicationMenu(
         },
         {
           label: labels.releaseNotes,
+          visible: !isIntranetEdition(),
           click: () => dispatchApplicationMenuCommand(mainWindow, 'open-release-notes'),
         },
         {
           label: labels.issues,
+          visible: !isIntranetEdition(),
           click: () => dispatchApplicationMenuCommand(mainWindow, 'open-issues'),
         },
         { type: 'separator' },
@@ -5276,7 +5281,7 @@ function applyPageZoomLevel(mainWindow: BrowserWindow, nextFactor: number): numb
 }
 
 watchCindyVersionStartupResult();
-if (!isCindyPersonalRuntime()) registerDeepLinkProtocol();
+if (!isCindyPersonalRuntime() && !isIntranetEdition()) registerDeepLinkProtocol();
 app.on('open-url', (event, url) => {
   event.preventDefault();
   handleIncomingDeepLink(url, 'open-url');
@@ -5418,6 +5423,7 @@ const startupGate = runSingleInstanceStartupGate({
     }
   },
   registerPackagedOsIntegrations: () => {
+    if (isIntranetEdition()) return;
     void registerFolderContextMenu();
     registerCindyFileAssociation();
     void healWindowsShortcuts();
@@ -5742,7 +5748,7 @@ const createWindow = () => {
         currentApplicationMenuLocale ?? getInitialApplicationLocale(),
       );
       windowsQuotaPanel?.prewarm();
-      if (hostDelegation()?.instanceId) prewarmSshPassphraseWindow(mainWindow);
+      if (!isIntranetEdition() && hostDelegation()?.instanceId) prewarmSshPassphraseWindow(mainWindow);
       linuxQuotaPanelLifecycle.markMainWindowPrewarmReady();
       remoteDesktopViewerWindows.setLocale(
         currentApplicationMenuLocale ?? getInitialApplicationLocale(),
@@ -5810,14 +5816,14 @@ const createWindow = () => {
     const parsed = new URL(url);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
       event.preventDefault();
-      shell.openExternal(url);
+      if (!isIntranetEdition() || validateIntranetModelOrServiceUrl(url).ok) void shell.openExternal(url);
     }
   });
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (isInternalUrl(url)) return { action: 'allow' };
     const parsed = new URL(url);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
-      shell.openExternal(url);
+      if (!isIntranetEdition() || validateIntranetModelOrServiceUrl(url).ok) void shell.openExternal(url);
     }
     return { action: 'deny' };
   });
@@ -7440,7 +7446,7 @@ const registerIpcHandlers = () => {
     hostManagementIpcProxy,
   );
 
-  const companyReporting = !hostClientMode ? createCompanyTokenReporting(onAnalyticsPermissionChange) : null;
+  const companyReporting = !hostClientMode && !isIntranetEdition() ? createCompanyTokenReporting(onAnalyticsPermissionChange) : null;
   app.once('will-quit', () => companyReporting?.dispose());
   ipcMain.handle('auth:initialize', async () => {
     try {
@@ -7888,7 +7894,7 @@ const registerIpcHandlers = () => {
       configureProjectDirectoryProbe((...args) => probeRemoteWorkingDirectory(...args));
       registerRemoteSshIpc();
       registerRemoteSshInstallCommandIpc();
-      void startAutoConnectHostsBackground().catch((err) => {
+      if (!isIntranetEdition()) void startAutoConnectHostsBackground().catch((err) => {
         createLogger('remote-ssh:auto-connect').warn('startAutoConnectHostsBackground threw', {
           error: String(err),
         });
@@ -8027,6 +8033,11 @@ const registerIpcHandlers = () => {
           process.platform === 'darwin' && allowedSystemSettingsUrls.has(url);
         if (!isWebUrl && !isBillingMailto && !isAllowedSystemSettingsUrl) {
           return { success: false };
+        }
+        if (isIntranetEdition() && !isAllowedSystemSettingsUrl) {
+          if (!isWebUrl || !validateIntranetModelOrServiceUrl(url).ok) return { success: false };
+          await shell.openExternal(url);
+          return { success: true };
         }
         const targetUrl = isWebUrl
           ? await resolveConsoleExternalUrlForDesktop(url, trustedAppRenderer)
@@ -8367,7 +8378,7 @@ const registerIpcHandlers = () => {
     prepareSharedSkills: () => desktopClaudeAuthAdapter.ensureSharedGlobalSkills(),
     getAllowedProjectRoots: listAllowedSkillhubProjectRoots,
   });
-  registerSetupMigration({
+  if (!isIntranetEdition()) registerSetupMigration({
     hostClient: hostClientMode, setHostPluginEnabled: setHostPluginEnabledForImport,
     getMaker: getMakerCore,
     getManagedSkillRoots: () => getGhostManager().managedRootDirs(),
@@ -10336,7 +10347,7 @@ async function runSmokeTest(
   }
 }
 
-const WINDOWS_APP_USER_MODEL_ID = CURRENT_APP_ID;
+const WINDOWS_APP_USER_MODEL_ID = isIntranetEdition() ? 'com.xd.cindy.intranet' : CURRENT_APP_ID;
 
 function cleanupLegacyDevShortcut(): Promise<void> {
   const aumidLog = createLogger('aumid');
@@ -10351,6 +10362,8 @@ function cleanupLegacyDevShortcut(): Promise<void> {
 }
 
 async function initializeReadyDesktop(): Promise<void> {
+  // The guard rejects all requests until proxy initialization completes, including local HTML.
+  if (isIntranetEdition()) await installSessionWebRequestGuard(session.defaultSession);
   const smoke = parseSmokeArgs();
   if (smoke.enabled) {
     await runSmokeTest(smoke.userId, smoke.pluginStorage, smoke.resultFile);
@@ -10435,7 +10448,7 @@ async function initializeReadyDesktop(): Promise<void> {
   }
 
   if (process.platform === 'win32') {
-    void cleanupLegacyDevShortcut().catch((err: unknown) => {
+    if (!isIntranetEdition()) void cleanupLegacyDevShortcut().catch((err: unknown) => {
       console.warn('[AUMID] legacy dev shortcut cleanup failed: %s', err);
     });
     app.setAppUserModelId(WINDOWS_APP_USER_MODEL_ID);
@@ -10462,7 +10475,7 @@ async function initializeReadyDesktop(): Promise<void> {
   startInputDeviceRuntime();
   startInputDevices();
   registerFsBrowseIpc();
-  registerMyIssuesIpc();
+  if (!isIntranetEdition()) registerMyIssuesIpc();
   registerLegacyMigrationIpc();
   setToolProcessMediaRemoteReader(materializeSshRemoteMedia);
   setHistoryToolNameReader(getHistoryToolName);
@@ -10968,9 +10981,15 @@ async function initializeReadyDesktop(): Promise<void> {
       );
     }
   }
-  im.registerIpc();
-  registerTelegramBotConfigIpc();
-  registerBotImConnectionIpc();
+  if (isIntranetEdition()) {
+    ipcMain.handle('binding:resolve-session', () => ({ attached: false, identity: null, displayName: null }));
+    ipcMain.handle('binding:list-attached', () => ({ sessionIds: [] }));
+    ipcMain.handle('botImConnection:list', () => ({ connections: [] }));
+  } else {
+    im.registerIpc();
+    registerTelegramBotConfigIpc();
+    registerBotImConnectionIpc();
+  }
   if (!hostClientMode) setTelegramRemoteSource(telegramIm);
   startImOrchestrators();
   ipcMain.handle('app:ready-for-bot', async (event) => {

@@ -30,6 +30,7 @@ import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
 import { DropdownMenuItem, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { useExperimentalFlag } from '@/hooks/useExperimentalFeatures';
 import { useAutoUpdateSettings } from '@/hooks/useAutoUpdateSettings';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useAnalyticsSettings } from '@/hooks/useAnalyticsSettings';
 import { useLogUploadSettings } from '@/hooks/useLogUploadSettings';
 import { useStructuredDiagnosticsStatus } from '@/hooks/useStructuredDiagnosticsStatus';
@@ -376,29 +377,33 @@ export function AboutSection() {
     <AboutSectionView
       card={
         <>
-        {CURRENT_CINDY_REGION === 'cn' && !window.electronAPI.hostClientMode && (
+        {(isRendererIntranetEdition() || (CURRENT_CINDY_REGION === 'cn' && !window.electronAPI.hostClientMode)) && (
           <InfoRow
             label={t(aboutSettings.appVersionLabel.titleKey)}
             value={window.electronAPI.appDisplayVersion}
             title={window.electronAPI.appDisplayVersionDetail}
           />
         )}
-        <AutoUpdateToggleRow showScheduledRelaunch />
-        <AnalyticsToggleRow />
-        <AgentVersionsRows />
+        {!isRendererIntranetEdition() && <>
+          <AutoUpdateToggleRow showScheduledRelaunch />
+          <AnalyticsToggleRow />
+          <AgentVersionsRows />
+        </>}
         <DebugLogToggleRow />
         <SettingsBlock id={aboutSettings.logsDirLabel.targetId} className="p-0">
           <OpenLogsRow />
         </SettingsBlock>
-        <CrashAutoUploadToggleRow />
-        <SettingsBlock id={aboutSettings.logUploadUploadLabel.targetId} className="p-0">
-          <UploadLogsRow />
-        </SettingsBlock>
-        <LegalLinksRows />
+        {!isRendererIntranetEdition() && <>
+          <CrashAutoUploadToggleRow />
+          <SettingsBlock id={aboutSettings.logUploadUploadLabel.targetId} className="p-0">
+            <UploadLogsRow />
+          </SettingsBlock>
+        </>}
+        {!isRendererIntranetEdition() && <LegalLinksRows />}
         </>
       }
     >
-      <SocialLinksPanel />
+      {!isRendererIntranetEdition() && <SocialLinksPanel />}
     </AboutSectionView>
   );
 }
@@ -415,7 +420,7 @@ export function AboutSectionView({
   const { t } = useTranslation();
 
   return (
-    <SettingsSection variant="page" title={t('settings.about.title')} description={t('settings.about.description')} action={headingStatus}>
+    <SettingsSection variant="page" title={t('settings.about.title')} description={isRendererIntranetEdition() ? undefined : t('settings.about.description')} action={headingStatus}>
       <SettingsCard id={aboutSettings.appVersionLabel.targetId}>{card}</SettingsCard>
 
       {children}
@@ -1033,7 +1038,7 @@ export function DebugLogToggleView({
   return (
     <SettingsRow
       title={<span id={aboutSettings.debugLogLabel.targetId}>{t(aboutSettings.debugLogLabel.titleKey)}</span>}
-      hint={t(aboutSettings.debugLogLabel.descriptionKey)}
+      hint={isRendererIntranetEdition() ? t('settings.about.intranetDebugLogDescription', { defaultValue: 'Write detailed local logs for troubleshooting. Turn off after use.' }) : t(aboutSettings.debugLogLabel.descriptionKey)}
       trailing={withDefaultOverride(
         <Switch data-setting-id={aboutSettings.debugLogLabel.id}
           checked={enabled}

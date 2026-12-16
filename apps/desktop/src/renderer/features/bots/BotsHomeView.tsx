@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { BotRosterLoadError } from './BotRosterLoadError';
 import { Button } from '@/components/ui/button';
 import { useConfirmDialog } from '@/components/ui/confirm-dialog-provider';
@@ -217,7 +218,7 @@ export function BotSettings({
     | 'memory'
     | 'projects'
     | 'automations'
-  >(initialPage);
+  >(isRendererIntranetEdition() && initialPage === 'channels' ? 'home' : initialPage);
   const wallpaperKey = companionWallpaperKey(bot.id, target.deviceId, cloud);
   const wallpaperSummary = useCompanionWallpaperSummary(wallpaperKey);
   useEffect(() => {
@@ -355,7 +356,7 @@ export function BotSettings({
   const showPage = (next: typeof page) => {
     if (page === 'home' && next !== 'home') returnFocusRowRef.current = next;
     pageFocusPendingRef.current = true;
-    setPage(next);
+    setPage(isRendererIntranetEdition() && next === 'channels' ? 'home' : next);
   };
   useEffect(() => {
     if (!pageFocusPendingRef.current) return;
@@ -524,6 +525,7 @@ export function BotSettings({
     ['advanced', botSettingsIcons.advanced, t('bots.homeFolder.title')],
   ] as const).filter(
     ([id]) =>
+      (!isRendererIntranetEdition() || id !== 'channels') &&
       (id === 'wallpaper' ? wallpaperKey !== null : target.pages.has(id)) &&
       (id !== 'automations' || capabilities.projectMode === true),
   );

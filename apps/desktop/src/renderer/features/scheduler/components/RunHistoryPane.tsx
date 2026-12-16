@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { GithubAppCard } from '@/features/cc-agent/GithubAppCard';
 import { schedulePrTriggers, isGithubPrTriggerUrl } from '@cindy/maker-scheduler/pr-trigger';
 import { Button } from '@/components/ui/button';
@@ -135,7 +136,7 @@ export function RunHistoryPane({
   );
   const [feishu, setFeishu] = useState<{ id: string; token?: string; name?: string; state: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const deliveryApi = window.electronAPI?.maker?.schedule?.feishuDelivery;
+  const deliveryApi = isRendererIntranetEdition() ? undefined : window.electronAPI?.maker?.schedule?.feishuDelivery;
   const [cindyGroup, setCindyGroup] = useState<{
     id: string;
     token?: string;

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LocalProviderImportScan } from '../../../../shared/localProviderImport';
 
 const mocks = vi.hoisted(() => ({ toast: { error: vi.fn() } }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ i18n: { language: 'zh-CN' }, t: (key: string) => key }) }));
 vi.mock('@/lib/toast', () => ({ toast: mocks.toast }));
 import { LocalProviderImportButton } from '../LocalProviderImportButton';
 

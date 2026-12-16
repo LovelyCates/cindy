@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { app, BrowserWindow, ipcMain, net } from 'electron';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -128,6 +129,7 @@ function ensureMarkerStore(): PendingMarkerStore {
 }
 
 function currentTarget(): LogUploadTarget | null {
+  if (isIntranetEdition()) return null;
   return resolveLogUploadTarget({ region: CURRENT_CINDY_REGION });
 }
 
@@ -473,6 +475,7 @@ export function notifyCrashBackfillNetworkOnline(): void {
 }
 
 export function scheduleStartupBackfill(): void {
+  if (isIntranetEdition()) return;
   if (startupBackfillTimer) return;
   startupBackfillTimer = setTimeout(() => {
     startupBackfillTimer = null;
@@ -501,6 +504,7 @@ function refreshStructuredDiagnosticsPolicy(): void {
 }
 
 export function initStructuredDiagnosticsService(): void {
+  if (isIntranetEdition()) return;
   try {
     initDesktopStructuredDiagnostics({
       evaluatePolicy: evaluateAutoDiagnosticsPolicy,
@@ -531,6 +535,7 @@ function throwForOutcome(outcome: UploadOutcome): never {
 }
 
 export function initLogUploadService(): void {
+  if (isIntranetEdition()) return;
   if (ipcRegistered) {
     log.warn('initLogUploadService called twice, ignoring');
     return;

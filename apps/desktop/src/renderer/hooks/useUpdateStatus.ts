@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useEffect, useState } from 'react';
 import type { DownloadProgress } from '../../shared/downloadProgress';
 
@@ -9,6 +10,7 @@ export function useUpdateStatus() {
   const [download, setDownload] = useState<DownloadProgress | undefined>();
 
   useEffect(() => {
+    if (isRendererIntranetEdition()) return;
     const api = window.electronAPI;
     if (!api?.getUpdateStatus || !api.onUpdateStatus) return undefined;
     api.getUpdateStatus().then((initial) => {

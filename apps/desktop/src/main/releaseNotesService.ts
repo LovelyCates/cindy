@@ -1,5 +1,6 @@
 import { StringDecoder } from 'node:string_decoder';
 
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { net } from 'electron';
 
 import {
@@ -127,6 +128,7 @@ async function fetchCdnJson<T>(url: string): Promise<T | null> {
 }
 
 export async function fetchReleaseNotes(version: string): Promise<RawReleaseNotes | null> {
+  if (isIntranetEdition()) return null;
   const hit = cache.get(version);
   if (hit) return hit;
 
@@ -156,6 +158,7 @@ export async function fetchReleaseNotes(version: string): Promise<RawReleaseNote
 }
 
 export async function fetchReleaseNotesIndex(): Promise<string[] | null> {
+  if (isIntranetEdition()) return null;
   if (indexCache) return indexCache;
 
   const platform = getPlatformKey();

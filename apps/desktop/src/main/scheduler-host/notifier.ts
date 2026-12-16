@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import type { NotifySender } from '@cindy/device-link';
 import type { Notifier, Schedule, ScheduleRun } from '@cindy/maker-scheduler';
 import { stripXdtFileLinks, stripXdtImageLinks, type FeishuIM } from '@cindy/im';
@@ -69,21 +70,21 @@ export class ScheduleNotifier implements Notifier {
         this.deps.logger.warn?.('desktop notify failed', err);
       }
     }
-    if (schedule.notify.feishu && !muted) {
+    if (!isIntranetEdition() && schedule.notify.feishu && !muted) {
       try {
         await this.notifyFeishu(schedule, run);
       } catch (err) {
         this.deps.logger.warn?.('feishu notify failed', err);
       }
     }
-    if (schedule.notify.wecomGroup && this.deps.wecomGroupPublisher) {
+    if (!isIntranetEdition() && schedule.notify.wecomGroup && this.deps.wecomGroupPublisher) {
       try {
         await this.deps.wecomGroupPublisher.publishMarkdown(renderExternalMessage(schedule, run));
       } catch (err) {
         this.deps.logger.warn?.('WeCom group notify failed', err);
       }
     }
-    if (run.sessionId && !mutedByProject && (schedule.notify.desktop || schedule.notify.feishu)) {
+    if (!isIntranetEdition() && run.sessionId && !mutedByProject && (schedule.notify.desktop || schedule.notify.feishu)) {
       try {
         const teammate = await this.runtime.resolveMobileTeammate?.({
           sessionId: run.sessionId,

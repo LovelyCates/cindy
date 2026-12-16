@@ -1,7 +1,7 @@
 import type { Plugin, PluginId } from './types.js';
 import { DEFAULT_DISABLED_PLUGIN_IDS, ESSENTIAL_PLUGIN_IDS, GLOBAL_PLUGIN_IDS, HOSTED_ELSEWHERE_PLUGIN_IDS } from './types.js';
 import type { SettingsReader } from './settings-reader.js';
-import { createBuiltinPlugins } from './builtin-plugins.js';
+import { createBuiltinPlugins, isExcludedBuiltinTool } from './builtin-plugins.js';
 
 export interface PluginRegistryDeps {
   settingsReader: SettingsReader;
@@ -39,6 +39,7 @@ export class PluginRegistry {
   }
 
   isEnabled(pluginId: PluginId, workingDir?: string): boolean {
+    if (isExcludedBuiltinTool(pluginId)) return false;
     const plugin = this.plugins.find((p) => p.id === pluginId);
     if (!plugin && !ESSENTIAL_PLUGIN_IDS.has(pluginId)) return true;
 
@@ -64,6 +65,9 @@ export class PluginRegistry {
   }
 
   async getEnableState(pluginId: PluginId, workingDir?: string): Promise<PluginEnableState> {
+    if (isExcludedBuiltinTool(pluginId)) {
+      return { effectiveEnabled: false, productDefaultEnabled: false };
+    }
     const plugin = this.plugins.find((p) => p.id === pluginId);
     const essential = plugin?.essential ?? ESSENTIAL_PLUGIN_IDS.has(pluginId);
 
@@ -155,7 +159,7 @@ export class PluginRegistry {
     enabled: boolean,
     options?: { assertWritable?: () => void },
   ): Promise<boolean> {
-    if (ESSENTIAL_PLUGIN_IDS.has(pluginId)) return false;
+    if (isExcludedBuiltinTool(pluginId) || ESSENTIAL_PLUGIN_IDS.has(pluginId)) return false;
     if (GLOBAL_PLUGIN_IDS.has(pluginId)) {
       return this.setEnabled(pluginId, enabled, options);
     }
@@ -174,7 +178,7 @@ export class PluginRegistry {
     workingDir: string,
     options?: { assertWritable?: () => void },
   ): Promise<boolean> {
-    if (ESSENTIAL_PLUGIN_IDS.has(pluginId)) return false;
+    if (isExcludedBuiltinTool(pluginId) || ESSENTIAL_PLUGIN_IDS.has(pluginId)) return false;
     if (GLOBAL_PLUGIN_IDS.has(pluginId)) {
       return this.clearEnabled(pluginId, options);
     }
@@ -187,7 +191,7 @@ export class PluginRegistry {
     enabled: boolean,
     options?: { assertWritable?: () => void },
   ): Promise<boolean> {
-    if (ESSENTIAL_PLUGIN_IDS.has(pluginId)) return false;
+    if (isExcludedBuiltinTool(pluginId) || ESSENTIAL_PLUGIN_IDS.has(pluginId)) return false;
     await this.settingsReader.writeGlobalPluginSetting(pluginId, enabled, options);
     return true;
   }
@@ -196,7 +200,7 @@ export class PluginRegistry {
     pluginId: PluginId,
     options?: { assertWritable?: () => void },
   ): Promise<boolean> {
-    if (ESSENTIAL_PLUGIN_IDS.has(pluginId)) return false;
+    if (isExcludedBuiltinTool(pluginId) || ESSENTIAL_PLUGIN_IDS.has(pluginId)) return false;
     await this.settingsReader.clearGlobalPluginSetting(pluginId, options);
     return true;
   }

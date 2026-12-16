@@ -43,9 +43,9 @@ async function renderOnce(input: DocsPdfRenderInput): Promise<RenderAttemptResul
     win = createOffscreenRenderWindow(`temp:cindy-docs-${randomUUID()}`, RENDER_VIEWPORT);
     const target = win;
     lockOffscreenNavigation(target);
-    lockOffscreenRequests(target, { entryFileUrl: pathToFileURL(source.filePath).href });
 
     const work = (async (): Promise<RenderAttemptResult> => {
+      await lockOffscreenRequests(target, { entryFileUrl: pathToFileURL(source.filePath).href });
       const failure = createWindowFailurePromise(target);
 
       await Promise.race([target.loadFile(source.filePath), failure]);

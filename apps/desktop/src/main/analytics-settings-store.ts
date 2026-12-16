@@ -1,5 +1,6 @@
 import { validateAdditionalSettingsOverrides } from '../shared/settingsEditableCatalog.js';
 
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { app } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -159,6 +160,7 @@ const DEV_REPORTING_ENV = 'XDT_TAPDB_DEV';
 let buildGateLogged = false;
 
 function isReportingBuild(): boolean {
+  if (isIntranetEdition()) return false;
   if (app.isPackaged === true) return true;
   const devOptIn = process.env[DEV_REPORTING_ENV] === '1';
   if (!buildGateLogged) {

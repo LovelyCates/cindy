@@ -7,6 +7,7 @@ import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 import { cn } from '@/lib/utils';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { BOT_GROUP_NAME_MAX_CHARS } from '../../../shared/botGroupChat';
 import { BotAvatar } from './BotAvatar';
 import { botGroupApi, refreshBotGroups } from './botGroupStore';
@@ -35,13 +36,14 @@ export function BotGroupCreateDialog({
 }) {
   const { t } = useTranslation();
   const bots = useBotProfiles();
-  const [groupMode, setGroupMode] = useState<'loading' | 'shared' | 'local' | 'unavailable'>(privateChatBotId ? 'shared' : 'loading');
+  const localOnly = isRendererIntranetEdition();
+  const [groupMode, setGroupMode] = useState<'loading' | 'shared' | 'local' | 'unavailable'>(localOnly ? 'local' : privateChatBotId ? 'shared' : 'loading');
   const [statusAttempt, setStatusAttempt] = useState(0);
   const showMemberPicker = groupMode === 'local';
   const candidates = useMemo(() => showMemberPicker ? pickableBots(bots) : [], [bots, showMemberPicker]);
   const selectableCount = candidates.filter(isSelectable).length;
   useEffect(() => {
-    if (privateChatBotId) return;
+    if (localOnly || privateChatBotId) return;
     let disposed = false;
     const owner = getDataOwnerGeneration();
     const current = () => !disposed && isDataOwnerGenerationCurrent(owner);
@@ -54,9 +56,9 @@ export function BotGroupCreateDialog({
       }
     })();
     return () => { disposed = true; };
-  }, [privateChatBotId, statusAttempt]);
+  }, [localOnly, privateChatBotId, statusAttempt]);
   const [name, setName] = useState('');
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>(localOnly && privateChatBotId ? [privateChatBotId] : []);
   const [nameError, setNameError] = useState(false);
   const [membersError, setMembersError] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -65,7 +67,7 @@ export function BotGroupCreateDialog({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const firstMemberRef = useRef<HTMLInputElement>(null);
 
-  const orderedSelection = privateChatBotId ? [privateChatBotId] : candidates
+  const orderedSelection = !localOnly && privateChatBotId ? [privateChatBotId] : candidates
     .filter((bot) => selectedIds.includes(bot.id))
     .map((bot) => bot.id);
   const atLimit = orderedSelection.length >= BOT_GROUP_MAX_MEMBERS;
@@ -104,7 +106,7 @@ export function BotGroupCreateDialog({
     const owner = getDataOwnerGeneration();
     try {
       if (!api) throw new Error('Bot group IPC is unavailable');
-      if (privateChatBotId) {
+      if (!localOnly && privateChatBotId) {
         const status = await api.chatServer?.status();
         if (!isDataOwnerGenerationCurrent(owner)) return;
         if (!status?.enabled) {

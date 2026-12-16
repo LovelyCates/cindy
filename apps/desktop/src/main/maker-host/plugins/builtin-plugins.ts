@@ -1,6 +1,7 @@
 import type { Plugin, PluginId } from './types.js';
 import { ESSENTIAL_PLUGIN_IDS } from './types.js';
 import type { LiziMcpId } from '@cindy/mcps';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 
 interface BuiltinPluginMeta {
   id: PluginId;
@@ -63,8 +64,16 @@ export function pluginIdForKnownProviderName(name: string): PluginId | null {
   return PROVIDER_NAME_TO_PLUGIN_ID[name as KnownProviderName] ?? null;
 }
 
+const excludedIntranetTools = new Set(['feishu_bot', 'wechat', 'slack', 'ssh']);
+
+export function isExcludedBuiltinTool(id: PluginId): boolean {
+  return isIntranetEdition() && excludedIntranetTools.has(pluginIdForProviderName(id));
+}
+
+const editionTools = BUILTIN_META.filter(({ id }) => !isExcludedBuiltinTool(id));
+
 export function createBuiltinPlugins(): Plugin[] {
-  return BUILTIN_META.map((meta) => ({
+  return editionTools.map((meta) => ({
     id: meta.id,
     name: meta.name,
     description: meta.description,
@@ -93,6 +102,6 @@ const PLUGIN_ID_TO_MCP_ID: Record<PluginId, LiziMcpId | undefined> = {
   lsp: 'cindy_lsp',
 };
 
-export const BUILTIN_LIZI_MCP_IDS: readonly LiziMcpId[] = BUILTIN_META
+export const BUILTIN_LIZI_MCP_IDS: readonly LiziMcpId[] = editionTools
   .map((m) => PLUGIN_ID_TO_MCP_ID[m.id])
   .filter((id): id is LiziMcpId => id !== undefined);

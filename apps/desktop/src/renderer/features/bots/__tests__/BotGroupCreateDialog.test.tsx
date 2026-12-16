@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { setRendererIntranetEditionForTest } from '@/lib/intranetEdition';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -64,6 +65,19 @@ beforeEach(() => {
 });
 
 afterEach(cleanup);
+afterEach(() => setRendererIntranetEditionForTest(undefined));
+
+it('creates locally from private chat without consulting the chat server', async () => {
+  setRendererIntranetEditionForTest(true);
+  mocks.status.mockClear().mockResolvedValue({ enabled: true });
+  const onCreated = vi.fn();
+  render(<BotGroupCreateDialog privateChatBotId="c" onOpenChange={vi.fn()} onCreated={onCreated} />);
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '本机群' } });
+  fireEvent.click(screen.getByRole('button', { name: 'bots.groupChat.create.submit' }));
+  await waitFor(() => expect(onCreated).toHaveBeenCalledWith('g-new', false));
+  expect(mocks.createBotGroup).toHaveBeenCalledExactlyOnceWith({ name: '本机群', botIds: ['c'] });
+  expect(mocks.status).not.toHaveBeenCalled();
+});
 
 describe('BotGroupCreateDialog', () => {
   it('retries a failed chat status check without losing the group name', async () => {

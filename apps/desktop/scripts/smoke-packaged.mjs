@@ -109,7 +109,7 @@ const child = spawn(
     ...(pluginStorage ? ['--smoke-plugin-storage'] : []),
     ...(nativeAbiOut ? ['--smoke-native-abi'] : []),
     ...(nativeAbiOut && platform === 'darwin' ? ['--use-mock-keychain'] : []),
-    `--user-data-dir=${tmpUserData}`,
+    ...(process.env.CINDY_EDITION === 'intranet' ? [] : [`--user-data-dir=${tmpUserData}`]),
   ],
   {
     stdio: ['ignore', 'pipe', 'pipe'],

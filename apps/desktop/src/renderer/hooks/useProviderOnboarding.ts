@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { sortPresetsForRegion } from '@cindy/model-providers';
 import type { ProviderPreset, ProviderView } from '@cindy/model-providers';
 
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useAuth } from '@/contexts/AuthContext';
 import { useProviders } from '@/hooks/useProviders';
 import { subscribeProvidersSnapshot } from '@/lib/providersSnapshotStore';
@@ -65,7 +66,7 @@ export function useProviderOnboarding(
     if (!loading && hasAnyConnected) resetProviderOnboardingDismissal();
   }, [loading, hasAnyConnected]);
 
-  const visible = !options?.remote && !loading && !hasAnyConnected && (options?.dismissible === false || !dismissed);
+  const visible = !isRendererIntranetEdition() && !options?.remote && !loading && !hasAnyConnected && (options?.dismissible === false || !dismissed);
 
   const xdProvider = useMemo(() => providers.find((p) => p.id === 'xd'), [providers]);
 

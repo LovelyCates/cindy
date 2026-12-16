@@ -1,5 +1,372 @@
+diff --git a/dsh-acp/LICENSE b/dsh-acp/LICENSE
+new file mode 100644
+index 0000000000000000000000000000000000000000..d645695673349e3947e8e5ae42332d0ac3164cd7
+--- /dev/null
++++ b/dsh-acp/LICENSE
+@@ -0,0 +1,202 @@
++
++                                 Apache License
++                           Version 2.0, January 2004
++                        http://www.apache.org/licenses/
++
++   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
++
++   1. Definitions.
++
++      "License" shall mean the terms and conditions for use, reproduction,
++      and distribution as defined by Sections 1 through 9 of this document.
++
++      "Licensor" shall mean the copyright owner or entity authorized by
++      the copyright owner that is granting the License.
++
++      "Legal Entity" shall mean the union of the acting entity and all
++      other entities that control, are controlled by, or are under common
++      control with that entity. For the purposes of this definition,
++      "control" means (i) the power, direct or indirect, to cause the
++      direction or management of such entity, whether by contract or
++      otherwise, or (ii) ownership of fifty percent (50%) or more of the
++      outstanding shares, or (iii) beneficial ownership of such entity.
++
++      "You" (or "Your") shall mean an individual or Legal Entity
++      exercising permissions granted by this License.
++
++      "Source" form shall mean the preferred form for making modifications,
++      including but not limited to software source code, documentation
++      source, and configuration files.
++
++      "Object" form shall mean any form resulting from mechanical
++      transformation or translation of a Source form, including but
++      not limited to compiled object code, generated documentation,
++      and conversions to other media types.
++
++      "Work" shall mean the work of authorship, whether in Source or
++      Object form, made available under the License, as indicated by a
++      copyright notice that is included in or attached to the work
++      (an example is provided in the Appendix below).
++
++      "Derivative Works" shall mean any work, whether in Source or Object
++      form, that is based on (or derived from) the Work and for which the
++      editorial revisions, annotations, elaborations, or other modifications
++      represent, as a whole, an original work of authorship. For the purposes
++      of this License, Derivative Works shall not include works that remain
++      separable from, or merely link (or bind by name) to the interfaces of,
++      the Work and Derivative Works thereof.
++
++      "Contribution" shall mean any work of authorship, including
++      the original version of the Work and any modifications or additions
++      to that Work or Derivative Works thereof, that is intentionally
++      submitted to Licensor for inclusion in the Work by the copyright owner
++      or by an individual or Legal Entity authorized to submit on behalf of
++      the copyright owner. For the purposes of this definition, "submitted"
++      means any form of electronic, verbal, or written communication sent
++      to the Licensor or its representatives, including but not limited to
++      communication on electronic mailing lists, source code control systems,
++      and issue tracking systems that are managed by, or on behalf of, the
++      Licensor for the purpose of discussing and improving the Work, but
++      excluding communication that is conspicuously marked or otherwise
++      designated in writing by the copyright owner as "Not a Contribution."
++
++      "Contributor" shall mean Licensor and any individual or Legal Entity
++      on behalf of whom a Contribution has been received by Licensor and
++      subsequently incorporated within the Work.
++
++   2. Grant of Copyright License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      copyright license to reproduce, prepare Derivative Works of,
++      publicly display, publicly perform, sublicense, and distribute the
++      Work and such Derivative Works in Source or Object form.
++
++   3. Grant of Patent License. Subject to the terms and conditions of
++      this License, each Contributor hereby grants to You a perpetual,
++      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
++      (except as stated in this section) patent license to make, have made,
++      use, offer to sell, sell, import, and otherwise transfer the Work,
++      where such license applies only to those patent claims licensable
++      by such Contributor that are necessarily infringed by their
++      Contribution(s) alone or by combination of their Contribution(s)
++      with the Work to which such Contribution(s) was submitted. If You
++      institute patent litigation against any entity (including a
++      cross-claim or counterclaim in a lawsuit) alleging that the Work
++      or a Contribution incorporated within the Work constitutes direct
++      or contributory patent infringement, then any patent licenses
++      granted to You under this License for that Work shall terminate
++      as of the date such litigation is filed.
++
++   4. Redistribution. You may reproduce and distribute copies of the
++      Work or Derivative Works thereof in any medium, with or without
++      modifications, and in Source or Object form, provided that You
++      meet the following conditions:
++
++      (a) You must give any other recipients of the Work or
++          Derivative Works a copy of this License; and
++
++      (b) You must cause any modified files to carry prominent notices
++          stating that You changed the files; and
++
++      (c) You must retain, in the Source form of any Derivative Works
++          that You distribute, all copyright, patent, trademark, and
++          attribution notices from the Source form of the Work,
++          excluding those notices that do not pertain to any part of
++          the Derivative Works; and
++
++      (d) If the Work includes a "NOTICE" text file as part of its
++          distribution, then any Derivative Works that You distribute must
++          include a readable copy of the attribution notices contained
++          within such NOTICE file, excluding those notices that do not
++          pertain to any part of the Derivative Works, in at least one
++          of the following places: within a NOTICE text file distributed
++          as part of the Derivative Works; within the Source form or
++          documentation, if provided along with the Derivative Works; or,
++          within a display generated by the Derivative Works, if and
++          wherever such third-party notices normally appear. The contents
++          of the NOTICE file are for informational purposes only and
++          do not modify the License. You may add Your own attribution
++          notices within Derivative Works that You distribute, alongside
++          or as an addendum to the NOTICE text from the Work, provided
++          that such additional attribution notices cannot be construed
++          as modifying the License.
++
++      You may add Your own copyright statement to Your modifications and
++      may provide additional or different license terms and conditions
++      for use, reproduction, or distribution of Your modifications, or
++      for any such Derivative Works as a whole, provided Your use,
++      reproduction, and distribution of the Work otherwise complies with
++      the conditions stated in this License.
++
++   5. Submission of Contributions. Unless You explicitly state otherwise,
++      any Contribution intentionally submitted for inclusion in the Work
++      by You to the Licensor shall be under the terms and conditions of
++      this License, without any additional terms or conditions.
++      Notwithstanding the above, nothing herein shall supersede or modify
++      the terms of any separate license agreement you may have executed
++      with Licensor regarding such Contributions.
++
++   6. Trademarks. This License does not grant permission to use the trade
++      names, trademarks, service marks, or product names of the Licensor,
++      except as required for reasonable and customary use in describing the
++      origin of the Work and reproducing the content of the NOTICE file.
++
++   7. Disclaimer of Warranty. Unless required by applicable law or
++      agreed to in writing, Licensor provides the Work (and each
++      Contributor provides its Contributions) on an "AS IS" BASIS,
++      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
++      implied, including, without limitation, any warranties or conditions
++      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
++      PARTICULAR PURPOSE. You are solely responsible for determining the
++      appropriateness of using or redistributing the Work and assume any
++      risks associated with Your exercise of permissions under this License.
++
++   8. Limitation of Liability. In no event and under no legal theory,
++      whether in tort (including negligence), contract, or otherwise,
++      unless required by applicable law (such as deliberate and grossly
++      negligent acts) or agreed to in writing, shall any Contributor be
++      liable to You for damages, including any direct, indirect, special,
++      incidental, or consequential damages of any character arising as a
++      result of this License or out of the use or inability to use the
++      Work (including but not limited to damages for loss of goodwill,
++      work stoppage, computer failure or malfunction, or any and all
++      other commercial damages or losses), even if such Contributor
++      has been advised of the possibility of such damages.
++
++   9. Accepting Warranty or Additional Liability. While redistributing
++      the Work or Derivative Works thereof, You may choose to offer,
++      and charge a fee for, acceptance of support, warranty, indemnity,
++      or other liability obligations and/or rights consistent with this
++      License. However, in accepting such obligations, You may act only
++      on Your own behalf and on Your sole responsibility, not on behalf
++      of any other Contributor, and only if You agree to indemnify,
++      defend, and hold each Contributor harmless for any liability
++      incurred by, or claims asserted against, such Contributor by reason
++      of your accepting any such warranty or additional liability.
++
++   END OF TERMS AND CONDITIONS
++
++   APPENDIX: How to apply the Apache License to your work.
++
++      To apply the Apache License to your work, attach the following
++      boilerplate notice, with the fields enclosed by brackets "[]"
++      replaced with your own identifying information. (Don't include
++      the brackets!)  The text should be enclosed in the appropriate
++      comment syntax for the file format. We also recommend that a
++      file or class name and description of purpose be included on the
++      same "printed page" as the copyright notice for easier
++      identification within third-party archives.
++
++   Copyright [yyyy] [name of copyright owner]
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
+diff --git a/dsh-acp/NOTICE b/dsh-acp/NOTICE
+new file mode 100644
+index 0000000000000000000000000000000000000000..20495a5845880e76cf5317a3cde0b4ec1e4d572c
+--- /dev/null
++++ b/dsh-acp/NOTICE
+@@ -0,0 +1,16 @@
++Cindy Official Plugins
++Copyright 2026 心动网络股份有限公司 (X.D. Network Inc.)
++
++This product includes software developed by
++心动网络股份有限公司 (X.D. Network Inc.).
++
++Third-party components distributed with this product retain their own
++copyright and license terms, and are not covered by this file.
++
++Where a plugin bundles third-party code, its attribution notices ship in that
++plugin's own THIRD-PARTY-LICENSES.txt, alongside this file. The taptap-maker
++plugin additionally carries the license of the vendored @taptap/maker package
++at vendor/taptap-maker/LICENSE.
++
++The complete set of attribution notices for every plugin is at
++github.com/makecindy/cindy-official-plugins
+diff --git a/dsh-acp/TRADEMARKS.md b/dsh-acp/TRADEMARKS.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..896dc7b82c64650213d039e58f93db30c86d0bff
+--- /dev/null
++++ b/dsh-acp/TRADEMARKS.md
+@@ -0,0 +1,67 @@
++<p align="right">
++  <a href="TRADEMARKS.zh-CN.md">简体中文</a> · <strong>English</strong>
++</p>
++
++# Trademark notice
++
++This repository is open-sourced under the [Apache License 2.0](./LICENSE). Per
++Section 6 of that license, **no trademark rights are granted**. This file records
++the trademark ownership and usage boundaries for marks appearing in this
++repository.
++
++## Third-party trademarks
++
++The plugins in this repository are **unofficial** integrations: they talk to
++third-party services through those services' public APIs, and are not reviewed,
++certified, sponsored, or endorsed by them.
++
++The following names, logos, icons, and wordmarks belong to their respective
++owners:
++
++| Third party | Where it appears |
++| --- | --- |
++| GitHub (GitHub, Inc.) | `cindy-github/assets/icon.png`, plugin display name |
++| GitLab (GitLab B.V.) | `cindy-gitlab/assets/icon.png`, plugin display name |
++| Notion (Notion Labs, Inc.) | `cindy-notion/assets/icon.png`, plugin display name |
++| Google Drive (Google LLC) | `google-drive/assets/icon.png` — the official mark, unmodified; plugin display name |
++| Google Sheets (Google LLC) | `google-sheets/assets/icon.png` — the official mark, unmodified; plugin display name |
++| Gmail (Google LLC) | `google-gmail/assets/icon.png` — the Gmail "M", recoloured to a gradient; plugin display name |
++| Google Calendar (Google LLC) | plugin display name only — the icon is generic artwork, not Google's mark |
++| iCloud, Apple (Apple Inc.) | `icloud-mail` plugin display name |
++| QQ Mail, Tencent (Tencent Technology (Shenzhen) Co., Ltd.) | `qq-mail/assets/icon.png`, plugin display name |
++| 163 Mail, NetEase (NetEase (Hangzhou) Network Co., Ltd.) | `163-mail/assets/icon.png`, plugin display name |
++| Yahoo Mail, Yahoo (Yahoo Holdings Inc.) | `yahoo-mail/assets/icon.png` — the official Yahoo Mail app icon, unmodified; plugin display name |
++| TapTap (X.D. Network Inc.) | `taptap-maker/assets/icon.png`, plugin display name |
++| Brave Search (Brave Software, Inc.), Tavily | service names in `cindy-web-search` copy |
++| Mermaid | `cindy-mermaid` plugin display name |
++
++Using these names in plugin directory names and display names is **nominative
++use** — it identifies which service the plugin integrates with, and does not
++indicate any affiliation or authorization.
++
++## The Cindy trademark
++
++"Cindy" and its associated marks belong to 心动网络股份有限公司 (X.D. Network
++Inc.); see [`NOTICE`](./NOTICE). Apache-2.0 lets you copy, modify, and
++redistribute the **code** in this repository. It does not let you use the "Cindy"
++name or marks in a way that implies official endorsement, nor present a fork of
++this repository as an official distribution.
++
++## Notes for contributors
++
++- When adding a plugin, **prefer an original or generic icon** over a third
++  party's official logo. `cindy-art`, `cindy-web-search`, `cindy-mermaid`,
++  `icloud-mail`, and `google-calendar` already use generic artwork.
++- If a third-party logo is genuinely needed, check that brand's own usage
++  guidelines first (some explicitly forbid third parties from using their logo as
++  a product icon), and add a row to the table above.
++- Do not recolour, restretch, or reshape a third-party logo before using it —
++  most brand guidelines prohibit this, and it carries more risk than using the
++  mark as-is. The existing `google-gmail` icon is a recoloured Gmail mark and is
++  flagged above for review; do not treat it as a precedent.
++
++## Reporting a concern
++
++If you own any of the trademarks above and believe the usage here exceeds fair or
++nominative use, please contact us using the address in
++[`SECURITY.md`](./SECURITY.md) and we will address it promptly.
+diff --git a/dsh-acp/TRADEMARKS.zh-CN.md b/dsh-acp/TRADEMARKS.zh-CN.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d1c0bd84db099ae4ba038ae12c2968d0592ec56
+--- /dev/null
++++ b/dsh-acp/TRADEMARKS.zh-CN.md
+@@ -0,0 +1,58 @@
++<p align="right">
++  <strong>简体中文</strong> · <a href="TRADEMARKS.md">English</a>
++</p>
++
++# 商标声明
++
++本仓库以 [Apache License 2.0](./LICENSE) 开源。按照该许可证第 6 条，**许可证不授予任何
++商标权**。本文件说明本仓库中出现的商标归属与使用边界。
++
++## 第三方商标
++
++本仓库中的插件是**非官方**集成：它们通过第三方服务的公开 API 与其对接，未经这些服务的
++审核、认证、赞助或背书。
++
++下列名称、标志、图标和字标均归其各自所有者所有：
++
++| 涉及的第三方 | 出现位置 |
++| --- | --- |
++| GitHub（GitHub, Inc.） | `cindy-github/assets/icon.png`、插件显示名 |
++| GitLab（GitLab B.V.） | `cindy-gitlab/assets/icon.png`、插件显示名 |
++| Notion（Notion Labs, Inc.） | `cindy-notion/assets/icon.png`、插件显示名 |
++| Google Drive（Google LLC） | `google-drive/assets/icon.png` —— 官方标识原样使用；插件显示名 |
++| Google Sheets（Google LLC） | `google-sheets/assets/icon.png` —— 官方标识原样使用；插件显示名 |
++| Gmail（Google LLC） | `google-gmail/assets/icon.png` —— Gmail 的「M」，配色被改为渐变；插件显示名 |
++| Google Calendar（Google LLC） | 仅插件显示名 —— 图标为通用图形，非 Google 官方标识 |
++| iCloud、Apple（Apple Inc.） | `icloud-mail` 插件显示名 |
++| QQ 邮箱、腾讯（深圳市腾讯计算机系统有限公司） | `qq-mail/assets/icon.png`、插件显示名 |
++| 163 邮箱、网易（网易（杭州）网络有限公司） | `163-mail/assets/icon.png`、插件显示名 |
++| Yahoo Mail、Yahoo（Yahoo Holdings Inc.） | `yahoo-mail/assets/icon.png` —— Yahoo Mail 官方应用图标原样使用；插件显示名 |
++| TapTap（心动网络股份有限公司） | `taptap-maker/assets/icon.png`、插件显示名 |
++| Brave Search（Brave Software, Inc.）、Tavily | `cindy-web-search` 文案中的服务名 |
++| Mermaid | `cindy-mermaid` 插件显示名 |
++
++插件目录名与显示名中使用这些名称，属于**指明性使用**（nominative use）—— 仅用于说明该
++插件对接的是哪个服务，不表示任何隶属或获得授权的关系。
++
++## Cindy 商标
++
++「Cindy」及相关标志归心动网络股份有限公司（X.D. Network Inc.）所有，见
++[`NOTICE`](./NOTICE)。Apache-2.0 允许你复制、修改和再分发本仓库的**代码**，但不允许你
++以暗示获得 Cindy 官方背书的方式使用「Cindy」名称或标志，也不允许将本仓库的分支冒充为
++官方发行版。
++
++## 贡献者注意事项
++
++- 新增插件时，**优先使用原创或通用图标**，而不是直接使用第三方官方标志。本仓库中
++  `cindy-art`、`cindy-web-search`、`cindy-mermaid`、`icloud-mail`、`google-calendar`
++  就采用了通用图形。
++- 如确需使用第三方标志，先查阅该品牌自己的品牌使用规范（部分品牌明确禁止第三方在产品
++  图标中使用其标志），并在本文件的表格中补上一行。
++- 不要修改第三方标志的颜色、比例或形状后再使用 —— 多数品牌规范禁止这样做，且这比原样
++  使用的风险更高。现有的 `google-gmail` 图标是改过配色的 Gmail 标识，已在上表中标出待
++  审，不要把它当成先例。
++
++## 侵权反馈
++
++如果你是上述任一商标的所有者，认为本仓库中的使用方式超出了合理或指明性使用的范围，
++请通过 [`SECURITY.zh-CN.md`](./SECURITY.zh-CN.md) 中的联系邮箱与我们联系，我们会及时处理。
 diff --git a/dsh-acp/cli-installer.cjs b/dsh-acp/cli-installer.cjs
-index ecbe022..2974d18 100644
+index ecbe022415c84604feb09afe74999c3c25b8e15c..2974d18e61d72d7c375386e5e123246cb4d4082a 100644
 --- a/dsh-acp/cli-installer.cjs
 +++ b/dsh-acp/cli-installer.cjs
 @@ -1,94 +1,9 @@
@@ -104,7 +471,7 @@ index ecbe022..2974d18 100644
 +  return result.available ? { state: 'current', version: result.version } : { state: 'missing' };
 +};
 diff --git a/dsh-acp/cli-settings.js b/dsh-acp/cli-settings.js
-index 02fa280..6d92bd5 100644
+index 02fa280bed44f1d257eb79f2f67635d3bc9741ee..6d92bd53b4f28ff524ab70620101046a1b6a3d91 100644
 --- a/dsh-acp/cli-settings.js
 +++ b/dsh-acp/cli-settings.js
 @@ -165,7 +165,7 @@ window.createCliMaintenance = function (channel, refresh, refreshId) {
@@ -126,7 +493,7 @@ index 02fa280..6d92bd5 100644
    function checkAgain() {
      if (pending || !channel) return;
 diff --git a/dsh-acp/dsh-acp.js b/dsh-acp/dsh-acp.js
-index 9c6dea3..7d6f7b8 100644
+index 9c6dea323d7c61342f545be7ea08391ca6760845..7d6f7b864f5b1282ec3431c298ee27cefb36c96e 100644
 --- a/dsh-acp/dsh-acp.js
 +++ b/dsh-acp/dsh-acp.js
 @@ -239,7 +239,11 @@ const choice = resolveDshChoice();
@@ -143,7 +510,7 @@ index 9c6dea3..7d6f7b8 100644
      run(dshPath, LOCAL_ARGS);
    }
 diff --git a/dsh-acp/dsh-credentials.js b/dsh-acp/dsh-credentials.js
-index 1e8cec5..1288925 100644
+index 1e8cec5ca6370e7e21d805abdb1915a614387246..128892562f1ca62e946800ece164839e08bcb323 100644
 --- a/dsh-acp/dsh-credentials.js
 +++ b/dsh-acp/dsh-credentials.js
 @@ -135,27 +135,7 @@ function keyStatus(options) {
@@ -177,7 +544,7 @@ index 1e8cec5..1288925 100644
  function normalizeKey(raw) {
 diff --git a/dsh-acp/dsh-worker-network-guard.mjs b/dsh-acp/dsh-worker-network-guard.mjs
 new file mode 100644
-index 0000000..49a50c1
+index 0000000000000000000000000000000000000000..49a50c1f3c21e944a2b54917a122be19cb0a6716
 --- /dev/null
 +++ b/dsh-acp/dsh-worker-network-guard.mjs
 @@ -0,0 +1,91 @@
@@ -272,11 +639,55 @@ index 0000000..49a50c1
 +  https.get = guard.get;
 +  syncBuiltinESMExports();
 +}
+diff --git a/dsh-acp/ghost.json b/dsh-acp/ghost.json
+index 71f49ab639143ceb6a4f88cfbf68accec28c2c15..44325421c0f281c5752ad485f66c3bd378bc1c1b 100644
+--- a/dsh-acp/ghost.json
++++ b/dsh-acp/ghost.json
+@@ -3,8 +3,8 @@
+   "id": "dsh-acp",
+   "name": "DeepSeek Harness",
+   "description": "Run Cindy tasks with the DeepSeek Harness (dsh) installed on this computer.",
+-  "version": "0.3.3",
+-  "releaseNotes": "If a dsh you installed yourself is not found, paste its path in the settings: it is checked with dsh --version and then used first. Automatic search now also finds dsh installed with fnm, mise, asdf, n, a custom npm prefix (NPM_CONFIG_PREFIX), or Volta / pnpm / Bun home settings.",
++  "version": "0.3.5",
++  "releaseNotes": "Use the selected local DSH and its ACP configuration. Cindy model routing is optional.",
+   "minCindyVersion": "0.1.143",
+   "icon": "icon.png",
+   "locales": {
+@@ -28,6 +28,7 @@
+   "harnesses": [
+     {
+       "id": "dsh",
++      "standaloneProvider": true,
+       "name": "DeepSeek Harness",
+       "description": "Runs tasks with the dsh command-line agent installed on this computer.",
+       "protocol": "acp",
+diff --git a/dsh-acp/main.js b/dsh-acp/main.js
+index 6c1bc8b7bff39d9826b76da64e9fdcbfb4e66213..a0b6413b8e411f99724d9a95c356072a4a872cac 100644
+--- a/dsh-acp/main.js
++++ b/dsh-acp/main.js
+@@ -171,13 +171,10 @@
+   /** Only metadata leaves the plugin: never the executable path or a command. */
+   function harnessEntry(result) {
+     var entry = { id: HARNESS_ID, available: result.available === true };
+-    if (entry.available) entry.reportsUsage = true;
+-    // dsh-acp.js can run tasks whose files are on another computer or shared with friends (remote-workspace.js).
+-    if (entry.available) {
+-      entry.remoteWorkspace = true;
+-      entry.guestWorkspace = true;
++    if (result.source === 'auto' && entry.available) {
++      if (result.version) entry.version = result.version;
++      entry.hostModelRouting = { protocols: ['anthropic-messages'] };
+     }
+-
+     if (!entry.available) {
+       entry.reason = result.reason === 'not-runnable' ? 'not-runnable' : 'not-installed';
+       var messages = result.messages || {};
 diff --git a/dsh-acp/resolve-dsh.js b/dsh-acp/resolve-dsh.js
-index dfdc8be..e316d2e 100644
+index dfdc8be6a0ceaa9cf3f4af3c7215f74362b88ac3..d31ebe0823aa6cd5e8654c99a98fed607f7e348f 100644
 --- a/dsh-acp/resolve-dsh.js
 +++ b/dsh-acp/resolve-dsh.js
-@@ -375,8 +375,34 @@ function readChosenDsh(options) {
+@@ -375,8 +375,41 @@ function readChosenDsh(options) {
   * Which dsh Cindy uses and why: { path, source: 'chosen' | 'managed' | 'auto' }.
   * A chosen dsh that is gone or no longer executable gives { path: null, source: 'chosen', chosen }.
   */
@@ -284,6 +695,12 @@ index dfdc8be..e316d2e 100644
 +  try {
 +    const custom = envGet(ctx.env, 'CINDY_INTRANET_POLICY_DIR', ctx.win);
 +    const systemRoot = envGet(ctx.env, 'SystemRoot', ctx.win) || 'C:\\Windows';
++    if (ctx.win && !custom && ctx.env.CINDY_LOCAL_CLI === 'dsh-acp') {
++      const binary = ctx.env.CINDY_LOCAL_CLI_BINARY;
++      const home = ctx.env.CINDY_LOCAL_CLI_HOME;
++      if (!binary || !ctx.p.isAbsolute(binary) || !isExecutable(binary, true) || !isDirectory(home)) return null;
++      return { binary, home, systemRoot, local: true };
++    }
 +    const defaultRoot = ctx.win
 +      ? ctx.p.join(envGet(ctx.env, 'ProgramData', true) || 'C:\\ProgramData', 'CindyIntranet')
 +      : ctx.platform === 'darwin' ? '/Library/Application Support/CindyIntranet' : '/etc/cindy-intranet';
@@ -306,12 +723,13 @@ index dfdc8be..e316d2e 100644
  function resolveDshChoice(options) {
    const ctx = context(options);
 +  if (requiresIntranetPolicy(ctx, options)) {
-+    return { path: intranetDshPolicy(ctx)?.binary ?? null, source: 'managed' };
++    const policy = intranetDshPolicy(ctx);
++    return { path: policy?.binary ?? null, source: policy?.local || ctx.env.CINDY_LOCAL_CLI === 'dsh-acp' ? 'auto' : 'managed' };
 +  }
    const chosen = readChosenDsh(options);
    if (chosen) return isExecutable(chosen, ctx.win) ? { path: chosen, source: 'chosen' } : { path: null, source: 'chosen', chosen };
    const managed = managedDsh(options);
-@@ -434,6 +460,27 @@ function spawnDsh(dshPath, args, options) {
+@@ -434,6 +467,49 @@ function spawnDsh(dshPath, args, options) {
    for (const arg of args) {
      if (typeof arg !== 'string' || !SAFE_ARG.test(arg)) throw new Error('Refusing to pass a non-constant argument to dsh');
    }
@@ -327,6 +745,28 @@ index dfdc8be..e316d2e 100644
 +      ...(ca ? { NODE_EXTRA_CA_CERTS: ca, SSL_CERT_FILE: ca } : {}),
 +      DO_NOT_TRACK: '1', NO_PROXY: 'localhost,127.0.0.1,::1', no_proxy: 'localhost,127.0.0.1,::1',
 +    };
++    if (policy.local) {
++      const nodeDir = ctx.env.CINDY_LOCAL_CLI_NODE_DIR;
++      if (nodeDir) env.PATH = nodeDir + ';' + env.PATH;
++      const hosted = Object.keys(ctx.env).some(k => k.startsWith('CINDY_HOST_MODEL_'));
++      if (args.includes('acp') && !hosted) {
++        const profile = ctx.env.CINDY_LOCAL_CLI_PROFILE;
++        if (!profile || !ctx.p.isAbsolute(profile)) throw new Error('无法读取本机 DSH 用户目录');
++        env.HOME = env.USERPROFILE = profile;
++        env.DSH_HOME = ctx.env.CINDY_LOCAL_CLI_DSH_HOME || ctx.p.join(profile, '.dsh');
++        for (const key of ['XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'XDG_CACHE_HOME']) delete env[key];
++        env.NO_PROXY = env.no_proxy = 'localhost,127.0.0.1,::1,api.deepseek.com';
++      } else if (args.includes('acp')) {
++        const url = ctx.env.CINDY_HOST_MODEL_PROXY_URL;
++        const token = ctx.env.CINDY_HOST_MODEL_PROXY_TOKEN;
++        if (!token || ctx.env.CINDY_HOST_MODEL_PROTOCOL !== 'anthropic-messages' ||
++            !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/v1$/.test(url) || !URL.canParse(url)) {
++          throw new Error('请在 Cindy 模型供应商中配置并选择兼容 Anthropic Messages 的内网模型。');
++        }
++        env.DEEPSEEK_BASE_URL = new URL(url).origin;
++        env.DEEPSEEK_API_KEY = token;
++      }
++    }
 +    const base = { env, cwd: options?.cwd || home, stdio: options?.stdio || 'pipe', windowsHide: true };
 +    if (ctx.win && /\.cmd$/i.test(dshPath)) {
 +      if (args.some(arg => !/^[a-z-]+$/.test(arg))) throw new Error('DSH managed cmd only supports fixed arguments');
@@ -339,10 +779,13 @@ index dfdc8be..e316d2e 100644
    const base = {
      env: childEnv(dshPath, options),
      stdio: (options && options.stdio) || 'pipe',
-@@ -583,6 +630,10 @@ async function detectDsh(options) {
+@@ -583,6 +659,13 @@ async function detectDsh(options) {
        detail: isFile(choice.chosen) ? 'the file is not executable' : 'the file no longer exists',
      };
    }
++  if (!choice.path && choice.source === 'auto' && requiresIntranetPolicy(context(options), options)) {
++    return { available: false, source: 'auto', reason: 'not-installed', message: '未在本机找到 DSH，请检查 PATH 或 npm 全局安装目录。' };
++  }
 +  if (!choice.path && requiresIntranetPolicy(context(options), options)) {
 +    return { available: false, source: 'managed', reason: 'managed-policy',
 +      message: 'The managed DSH executable is missing or its SHA-256 differs.' };
@@ -350,8 +793,45 @@ index dfdc8be..e316d2e 100644
    if (!choice.path) return { ...unavailable('not-installed', locale), source: choice.source };
    const run = await runVersion(choice.path, options);
    if (!run.ok) {
+diff --git a/dsh-acp/settings.html b/dsh-acp/settings.html
+index 84d40cb82f588dd36a2f47fa20620eab497003f0..995ee23f7d3e6c1191e2e4b36ce43dd45404691f 100644
+--- a/dsh-acp/settings.html
++++ b/dsh-acp/settings.html
+@@ -136,7 +136,7 @@
+   <p class="detail" id="detail" hidden></p>
+   <p class="note" id="note" hidden></p>
+
+-  <section class="key" id="path-section">
++  <section class="key" id="path-section" hidden>
+     <div class="key-head">
+       <span class="key-title" id="path-title"></span>
+       <span class="key-status" id="path-mode" role="status" aria-live="polite"></span>
+diff --git a/dsh-acp/settings.js b/dsh-acp/settings.js
+index b4ea3685794615adbcd01fe4507e6482f9b20508..8754537192bf1708aa9d2cc2af4c56d8a196cd85 100644
+--- a/dsh-acp/settings.js
++++ b/dsh-acp/settings.js
+@@ -296,7 +296,9 @@
+     $('note').setAttribute('data-tone', error ? 'error' : 'neutral');
+     show('note', Boolean(note));
+
+-    $('foot').textContent = t.foot;
++    $('foot').textContent = result && result.source === 'auto'
++      ? '本机自动检测。请在 Cindy 设置 → 模型供应商中添加兼容 Anthropic Messages 的内网模型，并在新会话中选择。'
++      : t.foot;
+     renderPath();
+     renderKey();
+   }
+@@ -409,7 +411,7 @@
+   /** The key section exists only once dsh was found; the key itself is never shown. */
+   function renderKey() {
+     var available = Boolean(snapshot && snapshot.result && snapshot.result.available);
+-    show('key-section', available);
++    show('key-section', false);
+     if (!available) return;
+     $('key-title').textContent = t.keyTitle;
+     var label = keyStatusLabel();
 diff --git a/dsh-acp/worker.js b/dsh-acp/worker.js
-index 8ca2a3b..ade6e63 100644
+index 8ca2a3b6e03ec308386f9c0d0a035672b8efe28e..ade6e63ce986ae8600e29b28576f0bf993ebf531 100644
 --- a/dsh-acp/worker.js
 +++ b/dsh-acp/worker.js
 @@ -28,110 +28,122 @@
@@ -578,15 +1058,16 @@ index 8ca2a3b..ade6e63 100644
  });
 diff --git a/opencode-acp/ghost.json b/opencode-acp/ghost.json
 new file mode 100644
-index 0000000..3aee613
+index 0000000000000000000000000000000000000000..04962f7473b168dff10980e9033fb50692ca2ec0
 --- /dev/null
 +++ b/opencode-acp/ghost.json
-@@ -0,0 +1,42 @@
+@@ -0,0 +1,43 @@
 +{
 +  "schemaVersion": 3,
 +  "id": "opencode-acp",
 +  "name": "Intranet OpenCode ACP",
-+  "version": "0.1.0",
++  "version": "0.1.3",
++  "settingsHtml": "settings.html",
 +  "minCindyVersion": "0.1.143",
 +  "entry": "main.js",
 +  "launch": "resident",
@@ -615,18 +1096,18 @@ index 0000000..3aee613
 +      }
 +    }
 +  ],
-+  "description": "Run tasks with an administrator-managed OpenCode executable.",
++  "description": "Use models from the selected OpenCode CLI or choose a Cindy provider.",
 +  "locales": {
 +    "en": "locales/en.json",
 +    "zh-CN": "locales/zh-CN.json",
 +    "ja": "locales/ja.json",
 +    "ko": "locales/ko.json"
 +  },
-+  "whenToUse": "Use for tasks that require the managed OpenCode engine."
++  "whenToUse": "Use for local OpenCode tasks."
 +}
 diff --git a/opencode-acp/harness.cjs b/opencode-acp/harness.cjs
 new file mode 100644
-index 0000000..d55ee03
+index 0000000000000000000000000000000000000000..d55ee034cc1ffc0bf007f284469b96cde00789c7
 --- /dev/null
 +++ b/opencode-acp/harness.cjs
 @@ -0,0 +1,11 @@
@@ -643,59 +1124,62 @@ index 0000000..d55ee03
 +});
 diff --git a/opencode-acp/locales/en.json b/opencode-acp/locales/en.json
 new file mode 100644
-index 0000000..c718768
+index 0000000000000000000000000000000000000000..c26dd61ec1662902697ef69346eb7e73d7be8f0a
 --- /dev/null
 +++ b/opencode-acp/locales/en.json
 @@ -0,0 +1,5 @@
 +{
 +  "name": "Intranet OpenCode ACP",
-+  "description": "Run tasks with an administrator-managed OpenCode executable.",
-+  "whenToUse": "Use for tasks that require the managed OpenCode engine."
++  "description": "Detect local OpenCode and use models configured in Cindy or by your administrator.",
++  "whenToUse": "Use for local OpenCode tasks."
 +}
 diff --git a/opencode-acp/locales/ja.json b/opencode-acp/locales/ja.json
 new file mode 100644
-index 0000000..d6db50b
+index 0000000000000000000000000000000000000000..a2d1c2ca3d26bccf9711613b2fc192ad42727e77
 --- /dev/null
 +++ b/opencode-acp/locales/ja.json
 @@ -0,0 +1,5 @@
 +{
 +  "name": "イントラネット OpenCode ACP",
-+  "description": "管理者が配備した OpenCode 実行ファイルでタスクを実行します。",
-+  "whenToUse": "管理対象の OpenCode エンジンでタスクを実行するときに使用します。"
++  "description": "ローカルの OpenCode を検出します。管理者ポリシーを優先します。",
++  "whenToUse": "OpenCode でタスクを実行します。"
 +}
 diff --git a/opencode-acp/locales/ko.json b/opencode-acp/locales/ko.json
 new file mode 100644
-index 0000000..d20e9eb
+index 0000000000000000000000000000000000000000..e8d8e2b59638f6515ab8d006a8717d8d7e1ae143
 --- /dev/null
 +++ b/opencode-acp/locales/ko.json
 @@ -0,0 +1,5 @@
 +{
 +  "name": "인트라넷 OpenCode ACP",
-+  "description": "관리자가 배포한 OpenCode 실행 파일로 작업을 실행합니다.",
-+  "whenToUse": "관리형 OpenCode 엔진으로 작업할 때 사용합니다."
++  "description": "로컬 OpenCode를 감지합니다. 관리자 정책이 우선합니다.",
++  "whenToUse": "OpenCode로 작업을 실행합니다."
 +}
 diff --git a/opencode-acp/locales/zh-CN.json b/opencode-acp/locales/zh-CN.json
 new file mode 100644
-index 0000000..c3d6156
+index 0000000000000000000000000000000000000000..02eb909ce517058bf828cee5d1e183089332b1b1
 --- /dev/null
 +++ b/opencode-acp/locales/zh-CN.json
 @@ -0,0 +1,5 @@
 +{
 +  "name": "内网 OpenCode ACP",
-+  "description": "使用管理员部署的 OpenCode 可执行文件运行任务。",
-+  "whenToUse": "通过受管 OpenCode 引擎执行任务时使用。"
++  "description": "使用所选 OpenCode 的本机模型配置，也可选择 Cindy 中的模型。",
++  "whenToUse": "使用本机 OpenCode 执行任务。"
 +}
 diff --git a/opencode-acp/main.js b/opencode-acp/main.js
 new file mode 100644
-index 0000000..bb1c1d0
+index 0000000000000000000000000000000000000000..d4335492044d96945aeeaba368759ae05920f712
 --- /dev/null
 +++ b/opencode-acp/main.js
-@@ -0,0 +1,17 @@
+@@ -0,0 +1,20 @@
++const settings = new BroadcastChannel('opencode-acp');
++settings.onmessage = event => { if (event.data === 'detect') void publish(); };
 +let pending;
 +async function publish() {
 +  if (pending) return pending;
 +  pending = (async () => {
 +    const result = await cindy.node.request({ method: 'detect', timeoutMs: 30000 });
++    settings.postMessage(result.ok ? result.result : { message: '检测失败，请检查本机 OpenCode 路径。' });
 +    if (!result.ok) return;
 +    await fetch('/harnesses', {
 +      method: 'PUT',
@@ -710,13 +1194,13 @@ index 0000000..bb1c1d0
 +void publish();
 diff --git a/opencode-acp/opencode-acp.mjs b/opencode-acp/opencode-acp.mjs
 new file mode 100644
-index 0000000..2b0823f
+index 0000000000000000000000000000000000000000..43f8fa139f88839889d09a624c1f8d8ee842d65e
 --- /dev/null
 +++ b/opencode-acp/opencode-acp.mjs
-@@ -0,0 +1,179 @@
-+import { spawn } from 'node:child_process';
+@@ -0,0 +1,277 @@
++import { spawn, spawnSync } from 'node:child_process';
 +import { createHash } from 'node:crypto';
-+import { accessSync, constants, readFileSync, statSync } from 'node:fs';
++import { accessSync, constants, mkdirSync, readFileSync, statSync } from 'node:fs';
 +import { posix, win32 } from 'node:path';
 +import { isIP } from 'node:net';
 +
@@ -747,6 +1231,19 @@ index 0000000..2b0823f
 +export const publicError = error => error instanceof ConfigError ? error.message : 'OpenCode 受管启动失败。';
 +
 +export function loadPolicy() {
++  if (process.platform === 'win32' && !process.env.CINDY_INTRANET_POLICY_DIR &&
++      process.env.CINDY_LOCAL_CLI === 'opencode-acp') {
++    const binary = process.env.CINDY_LOCAL_CLI_BINARY;
++    if (!binary) fail('未在本机找到 OpenCode，请检查 PATH 或 npm 全局安装目录。');
++    const home = pathOf(process.env.CINDY_LOCAL_CLI_HOME, 'OpenCode 工作目录', true);
++    const policy = { binary, home, mode: 'host', sha256: createHash('sha256').update(readFileSync(binary)).digest('hex') };
++    for (const key of ['config', 'data', 'cache', 'state']) {
++      const dir = win32.join(home, key);
++      mkdirSync(dir, { recursive: true });
++      policy[key + 'Home'] = dir;
++    }
++    return policy;
++  }
 +  try { return JSON.parse(readFileSync(policyPath(), 'utf8')); }
 +  catch { fail('无法读取 OpenCode 部署策略。'); }
 +}
@@ -820,6 +1317,51 @@ index 0000000..2b0823f
 +  else if (policy.ca) pathOf(policy.ca, '企业 CA');
 +}
 +
++function nativePaths(env) {
++  const home = env.CINDY_LOCAL_CLI_PROFILE;
++  if (!home || !win32.isAbsolute(home)) fail('无法读取本机 OpenCode 用户目录');
++  const override = key => env['CINDY_LOCAL_CLI_' + key];
++  return {
++    HOME: home, USERPROFILE: home,
++    XDG_CONFIG_HOME: override('XDG_CONFIG_HOME') || win32.join(home, '.config'),
++    XDG_DATA_HOME: override('XDG_DATA_HOME') || win32.join(home, '.local', 'share'),
++    XDG_STATE_HOME: override('XDG_STATE_HOME') || win32.join(home, '.local', 'state'),
++    XDG_CACHE_HOME: override('XDG_CACHE_HOME') || win32.join(home, '.cache'),
++    ...(override('OPENCODE_CONFIG') ? { OPENCODE_CONFIG: override('OPENCODE_CONFIG') } : {}),
++  };
++}
++
++// Load the user's current provider definitions on every launch, never project
++// instructions or unrelated MCP servers. Authentication stays in OpenCode's own data directory.
++function userConfig(paths) {
++  try {
++    const dir = win32.join(paths.XDG_CONFIG_HOME, 'opencode');
++    const files = [win32.join(dir, 'opencode.json'), win32.join(dir, 'opencode.jsonc'), paths.OPENCODE_CONFIG];
++    let config = {};
++    for (const file of files) {
++      if (!file || !statSync(file, { throwIfNoEntry: false })?.isFile()) continue;
++      const raw = readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
++      const clean = raw.replace(/"(?:\\.|[^"\\])*"|\/\*[\s\S]*?\*\/|\/\/[^\r\n]*/g, part => part.startsWith('"') ? part : ' ')
++        .replace(/"(?:\\.|[^"\\])*"|,(?=\s*[}\]])/g, part => part === ',' ? '' : part);
++      const next = JSON.parse(clean);
++      config = { ...config, ...next, provider: { ...config.provider, ...next.provider } };
++    }
++    return config;
++  } catch { fail('无法读取本机 OpenCode 配置，请检查 JSON 或 JSONC。'); }
++}
++export function nativeModels(env) {
++  const cfg = userConfig(nativePaths(env));
++  const ids = new Set([cfg.model]);
++  for (const [id, provider] of Object.entries(cfg.provider || {})) {
++    for (const model of Object.keys(provider?.models || {})) ids.add(id + '/' + model);
++  }
++  return [...ids].filter(id => {
++    if (typeof id !== 'string' || !/^[a-zA-Z0-9_.:-]+\/[a-zA-Z0-9_.:/-]{1,100}$/.test(id)) return false;
++    const provider = id.split('/')[0];
++    return !cfg.disabled_providers?.includes(provider) && (!cfg.enabled_providers || cfg.enabled_providers.includes(provider));
++  }).slice(0, 40).map(id => ({ id, name: id }));
++}
++
 +export function childEnvironment(policy, env, platform = process.platform) {
 +  const win = platform === 'win32';
 +  const systemRoot = envValue(env, 'SystemRoot', platform) || 'C:\\Windows';
@@ -833,6 +1375,7 @@ index 0000000..2b0823f
 +    OPENCODE_DISABLE_MODELS_FETCH: 'true', OPENCODE_DISABLE_TELEMETRY: 'true',
 +    OPENCODE_DISABLE_CLAUDE_CODE: 'true', DO_NOT_TRACK: '1',
 +  };
++  if (env.CINDY_LOCAL_CLI_NODE_DIR) childEnv.PATH += ';' + env.CINDY_LOCAL_CLI_NODE_DIR;
 +  if (policy.mode === 'managed') {
 +    if (Object.keys(env).some(name => name.toUpperCase().startsWith('CINDY_HOST_MODEL_'))) {
 +      fail('managed 模式拒绝宿主模型路由，不能混用。');
@@ -843,13 +1386,25 @@ index 0000000..2b0823f
 +    if (policy.ca) childEnv.NODE_EXTRA_CA_CERTS = childEnv.SSL_CERT_FILE = policy.ca;
 +    return childEnv;
 +  }
++  if (env.CINDY_LOCAL_CLI === 'opencode-acp' && !Object.keys(env).some(k => k.startsWith('CINDY_HOST_MODEL_'))) {
++    const paths = nativePaths(env);
++    const { provider, model, enabled_providers, disabled_providers } = userConfig(paths);
++    childEnv.XDG_DATA_HOME = paths.XDG_DATA_HOME;
++    childEnv.XDG_CACHE_HOME = paths.XDG_CACHE_HOME;
++    childEnv.OPENCODE_DISABLE_EXTERNAL_SKILLS = 'true';
++    childEnv.OPENCODE_DISABLE_SHARE = 'true';
++    childEnv.OPENCODE_CONFIG_CONTENT = JSON.stringify({
++      provider, model, enabled_providers, disabled_providers, autoupdate: false, share: 'disabled',
++    });
++    return childEnv;
++  }
 +  if (envValue(env, 'OPENCODE_CONFIG', platform) !== undefined || envValue(env, 'OPENCODE_CONFIG_CONTENT', platform) !== undefined) {
 +    fail('host 模式拒绝继承 OpenCode 模型配置。');
 +  }
 +  const [url, token, protocol, model] = hostFields.map(field => envValue(env, field, platform));
 +  if (!url || !token || !Object.hasOwn(adapters, protocol) || !model ||
 +      !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/v1$/.test(url) || !URL.canParse(url)) {
-+    fail('host 模式需要完整的宿主模型回环授权。');
++    fail('请先在 Cindy 设置 → 模型供应商中添加内网模型，并在新会话中选择该模型。');
 +  }
 +  const context = Number(envValue(env, 'CINDY_HOST_MODEL_CONTEXT_WINDOW', platform));
 +  const output = Number(envValue(env, 'CINDY_HOST_MODEL_MAX_OUTPUT_TOKENS', platform));
@@ -872,6 +1427,25 @@ index 0000000..2b0823f
 +  return { command: win32.join(systemRoot, 'System32', 'cmd.exe'), args: ['/d', '/v:off', '/s', '/c', '""' + binary + '" acp"'], verbatim: true };
 +}
 +
++export function detectLocalVersion(policy) {
++  const root = process.env.SystemRoot || 'C:\\Windows';
++  const { command, args, verbatim } = executableCommand(policy.binary, root);
++  args[args.length - 1] = args.at(-1).replace(/acp("?$)/, '--version$1');
++  const result = spawnSync(command, args, {
++    cwd: policy.home, windowsHide: true, windowsVerbatimArguments: verbatim,
++    encoding: 'utf8', timeout: 10000, maxBuffer: 65536,
++    env: {
++      SystemRoot: root, HOME: policy.home, USERPROFILE: policy.home,
++      PATH: [process.env.CINDY_LOCAL_CLI_NODE_DIR, win32.join(root, 'System32')].filter(Boolean).join(';'),
++      OPENCODE_DISABLE_AUTOUPDATE: 'true', OPENCODE_DISABLE_MODELS_FETCH: 'true',
++      OPENCODE_DISABLE_TELEMETRY: 'true', DO_NOT_TRACK: '1',
++    },
++  });
++  const version = result.stdout?.trim().match(/^v?(\d+\.\d+\.\d+[-+.\w]*)$/m)?.[1];
++  if (result.status !== 0 || !version) fail('找到 OpenCode，但无法确认版本，请检查本机 CLI。');
++  return version.slice(0, 64);
++}
++
 +export function spawnAcp(policy, env, stdio) {
 +  verifyPolicy(policy);
 +  const childEnv = childEnvironment(policy, env);
@@ -881,29 +1455,65 @@ index 0000000..2b0823f
 +
 +export function start(policy, env) {
 +  // ACP travels over stdout. Discard upstream stderr so it cannot leak the session token.
-+  const child = spawnAcp(policy, env, ['inherit', 'inherit', 'ignore']);
++  // Electron utility workers receive ACP on a virtual stdin, not OS descriptor 0.
++  const child = spawnAcp(policy, env, ['pipe', 'pipe', 'ignore']);
++  child.stdin.on('error', error => {
++    if (error.code !== 'EPIPE') child.kill('SIGTERM');
++  });
++  process.stdin.pipe(child.stdin);
++  child.stdout.pipe(process.stdout, { end: false });
 +  // Keep the wrapper alive while it owns the child and forward orderly shutdown.
 +  const stop = () => child.kill('SIGTERM');
 +  process.once('SIGTERM', stop);
 +  process.once('SIGINT', stop);
 +  child.once('error', () => process.stderr.write('无法启动 OpenCode ACP 子进程。\n'));
 +  child.once('close', code => {
++    process.stdin.unpipe(child.stdin);
++    process.stdin.pause();
 +    process.removeListener('SIGTERM', stop);
 +    process.removeListener('SIGINT', stop);
 +    process.exitCode = code ?? 1;
 +  });
 +}
+diff --git a/opencode-acp/settings.html b/opencode-acp/settings.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..cb7eebf0f6f016d29f21904812791c0fd0920b05
+--- /dev/null
++++ b/opencode-acp/settings.html
+@@ -0,0 +1,4 @@
++<!doctype html><html lang="zh-CN"><meta charset="utf-8">
++<style>body{font:14px/1.7 system-ui;color:CanvasText;color-scheme:light dark;margin:16px}button{font:inherit;cursor:pointer}</style>
++<strong>OpenCode CLI</strong>　<span id="status" role="status">正在检测…</span>　<button id="refresh">重新检测</button>
++<p id="help"></p><script src="settings.js"></script></html>
+diff --git a/opencode-acp/settings.js b/opencode-acp/settings.js
+new file mode 100644
+index 0000000000000000000000000000000000000000..e159b337f351f9ec55dca64ae0c421ba665539aa
+--- /dev/null
++++ b/opencode-acp/settings.js
+@@ -0,0 +1,12 @@
++const channel = new BroadcastChannel('opencode-acp');
++const statusText = document.getElementById('status');
++channel.onmessage = ({ data }) => {
++  statusText.textContent = data.available ? (data.version ? '已检测到 v' + data.version : '本机已就绪') : data.message;
++  document.getElementById('help').textContent = data.version
++    ? '使用本机 OpenCode 配置，在新会话中选择引擎和模型。' : '';
++};
++document.getElementById('refresh').onclick = () => {
++  statusText.textContent = '正在检测…';
++  channel.postMessage('detect');
++};
++channel.postMessage('detect');
 diff --git a/opencode-acp/worker.cjs b/opencode-acp/worker.cjs
 new file mode 100644
-index 0000000..1fe8da5
+index 0000000000000000000000000000000000000000..5bc7c97d89a853d46f278ae6eb8b13961077e758
 --- /dev/null
 +++ b/opencode-acp/worker.cjs
-@@ -0,0 +1,23 @@
+@@ -0,0 +1,30 @@
 +const { createInterface } = require('node:readline');
 +const implementation = import('./opencode-acp.mjs');
 +
 +(async () => {
-+  const { loadPolicy, verifyPolicy, publicError } = await implementation;
++  const { loadPolicy, verifyPolicy, detectLocalVersion, nativeModels, publicError } = await implementation;
 +  for await (const line of createInterface({ input: process.stdin })) {
 +    let request;
 +    try { request = JSON.parse(line); } catch { continue; }
@@ -913,8 +1523,15 @@ index 0000000..1fe8da5
 +      reply.error = { code: -32601, message: 'Method not found' };
 +    } else {
 +      try {
-+        verifyPolicy(loadPolicy());
++        const policy = loadPolicy();
++        verifyPolicy(policy);
 +        reply.result = { id: 'opencode', available: true };
++        if (process.env.CINDY_LOCAL_CLI === 'opencode-acp') {
++          reply.result.version = detectLocalVersion(policy);
++          const models = nativeModels(process.env);
++          if (models.length) reply.result.models = models;
++          reply.result.hostModelRouting = { protocols: ['openai-chat', 'openai-responses', 'anthropic-messages'] };
++        }
 +      } catch (error) {
 +        reply.result = { id: 'opencode', available: false, reason: 'managed-policy', message: publicError(error) };
 +      }

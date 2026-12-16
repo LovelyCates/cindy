@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -138,6 +139,7 @@ export function useFeishuBot(): UseFeishuBotReturn {
   }, []);
 
   useEffect(() => {
+    if (isRendererIntranetEdition()) return;
     const unsub = window.electronAPI.feishuBot.onStatusChange((update) => {
       const nextErrorMessage = update.error ?? null;
       statusPushVersionRef.current += 1;
@@ -162,10 +164,12 @@ export function useFeishuBot(): UseFeishuBotReturn {
   }, []);
 
   useEffect(() => {
+    if (isRendererIntranetEdition()) return;
     void reloadState();
   }, [reloadState]);
 
   useEffect(() => {
+    if (isRendererIntranetEdition()) return;
     const unsub = window.electronAPI.feishuBot.onRegistrationStatus((payload) => {
       if (payload.status !== 'success') return;
       if (payload.appId) {

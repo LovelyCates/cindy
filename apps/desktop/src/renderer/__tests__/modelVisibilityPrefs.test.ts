@@ -91,6 +91,20 @@ beforeEach(() => {
 });
 
 describe('shared origin readiness', () => {
+  it('publishes an empty intranet catalog for a local owner with plugin engines only', async () => {
+    setOwnerClaim('local-v1', 1);
+    const edition = await import('@/lib/intranetEdition');
+    edition.setRendererIntranetEditionForTest(true);
+    try {
+      const prefs = await loadModule();
+      await prefs.setModelVisibilityOwner('local-v1', 1, 'local');
+      expect(await prefs.migrateModelVisibilityDefaults('local-v1', 1, [])).toBe(true);
+      expect(syncModelVisibility).toHaveBeenLastCalledWith('local-v1', 1, {},
+        expect.not.objectContaining({ pending: true }));
+    } finally {
+      edition.setRendererIntranetEditionForTest(undefined);
+    }
+  });
   it('does not publish transient pending while a reloaded renderer waits for its owner lock', async () => {
     memStorage.setItem('xdt:modelVisibilityPrefs:v1.migration-complete.owner.owner-a', '1');
     memStorage.setItem('xdt:modelVisibilityPrefs:v1.owner.owner-a', JSON.stringify({ 'pi:xd:kept': false }));

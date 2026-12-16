@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { app, ipcMain } from 'electron';
 import { redactSensitiveText } from '@cindy/maker-shared/error-redaction';
 import type { CrashDiagnosisEvidence, CrashDiagnosisSummary } from '../shared/crashDiagnosis';
@@ -76,6 +77,12 @@ export function createCrashDiagnosisService(deps: {
 }
 
 export function initCrashDiagnosisService(): void {
+  ipcMain.handle('startup:consume-resume-interrupted-tasks', (event) => {
+    assertTrustedAppRendererEvent(event);
+    return consumeLatchedStartupInterruptedResumeMarkerForRenderer(app.getPath('userData'));
+  });
+  if (isIntranetEdition()) return;
+
   const service = createCrashDiagnosisService({
     reports: getPreviousRunReports,
     collect: collectLogsFromDisk,
@@ -92,9 +99,5 @@ export function initCrashDiagnosisService(): void {
   ipcMain.handle('crash-diagnosis:dismiss', (event) => {
     assertTrustedAppRendererEvent(event);
     service.dismiss();
-  });
-  ipcMain.handle('startup:consume-resume-interrupted-tasks', (event) => {
-    assertTrustedAppRendererEvent(event);
-    return consumeLatchedStartupInterruptedResumeMarkerForRenderer(app.getPath('userData'));
   });
 }

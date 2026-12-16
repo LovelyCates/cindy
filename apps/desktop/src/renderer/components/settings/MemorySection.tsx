@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { personalizationDetailsSettings } from './PersonalizationDetails.settings-search';
 import { bootstrapMemorySettingsFromMain, writeMakerMemorySettings } from '@/lib/memorySettingsStore';
 import { useOptionalDataOwnerGeneration } from '@/contexts/AuthContext';
@@ -453,7 +454,7 @@ export function MemorySectionView({
             </span>
           }
           title={t(personalizationDetailsSettings.memoryMakerLabel.titleKey)}
-          hint={t(personalizationDetailsSettings.memoryMakerLabel.descriptionKey)}
+          hint={isRendererIntranetEdition() ? undefined : t(personalizationDetailsSettings.memoryMakerLabel.descriptionKey)}
           trailing={
             <div className="flex items-center gap-2">
               {openEntries && <Button data-setting-id={personalizationDetailsSettings.memoryEntriesTitle.id}

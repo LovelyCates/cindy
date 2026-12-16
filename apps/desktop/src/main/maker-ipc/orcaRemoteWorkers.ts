@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { createId } from '@paralleldrive/cuid2';
 import { readInputDeliveryReceipts } from '../localDb/agentInputQueueSnapshots.js';
 import {
@@ -244,6 +245,8 @@ export function createOrcaRemoteWorkers(deps: OrcaRemoteWorkersDeps) {
   }
 
   async function listExecutionDirectory(): Promise<OrcaExecutionDirectory> {
+    // Local workers do not need a Device Link account or a remote directory.
+    if (isIntranetEdition()) return { devices: [], authoritative: true };
     const directory = await refreshDirectory();
     const candidates = directory.devices.filter(isExecutionDeviceCandidate);
     const supported = await Promise.all(candidates.map(device => probeSupported(device.deviceId)));

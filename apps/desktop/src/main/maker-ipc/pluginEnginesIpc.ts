@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { getDeviceLinkInvokeContext, readDeviceLinkModelSelectionOrigin } from '../device-link/invoke-context.js';
 import { hostSessionIdFor } from '../remote-agent/host/sessionIdentity.js';
 import type { IpcMainInvokeEvent } from 'electron';
@@ -37,6 +38,10 @@ import { isProviderShareAgentDeviceId } from '../../shared/providerShare.js';
 import { isDataOwnerPushStamp, type DataOwnerPushStamp } from '../../shared/dataOwnerPush.js';
 
 function engineModels(harness: PluginHarness): PluginEngineView['models'] {
+  // A local engine uses Cindy's model catalogue. Old managed ACP sessions
+  // may still have cached native model IDs, which must not become providers.
+  if (isIntranetEdition() && !harness.standaloneProvider && harness.hostModelRouting &&
+      (harness.ghostId === 'dsh-acp' || harness.ghostId === 'opencode-acp')) return [];
   if (harness.models?.length) {
     return harness.models.map((model) => ({
       id: model.id,
@@ -88,6 +93,11 @@ function toModeView(mode: (typeof ACP_PERMISSION_MODES)[number]): PluginEnginePe
 
 function enginePermissionModes(harness: PluginHarness): Pick<PluginEngineView, 'permissionModes' | 'defaultPermissionMode'> {
   const generic = ACP_PERMISSION_MODES.map(toModeView);
+  // The managed OpenCode build exposes build/plan, not ACP auto-review.
+  // An inherited auto preference would reject session creation before the first prompt.
+  if (isIntranetEdition() && harness.ghostId === 'opencode-acp' && harness.harnessId === 'opencode') {
+    return { permissionModes: generic.filter(mode => mode.id !== 'auto'), defaultPermissionMode: 'ask' };
+  }
   if (!harness.modes?.length) return { permissionModes: generic, defaultPermissionMode: 'ask' };
   const modes: PluginEnginePermissionMode[] = harness.modes.map((id) => ({ id, displayName: AGENT_MODE_NAMES[id] }));
   const auto = generic.find((mode) => mode.id === 'auto');

@@ -62,4 +62,16 @@ describe('restart diagnosis', () => {
       expect(() => handler({})).toThrow(denied);
     }
   });
+
+  it('intranet keeps interrupted task recovery without registering crash diagnosis', () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    try {
+      mocks.handle.mockClear();
+      initCrashDiagnosisService();
+      expect(mocks.handle.mock.calls.map(([channel]) => channel)).toEqual(['startup:consume-resume-interrupted-tasks']);
+    } finally {
+      vi.unstubAllEnvs();
+      mocks.handle.mockClear();
+    }
+  });
 });

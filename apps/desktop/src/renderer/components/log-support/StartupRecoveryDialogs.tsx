@@ -7,6 +7,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useLoginHandoff } from '@/contexts/LoginHandoffContext';
 import { InterruptedTasksResumeDialog } from '@/features/cc-agent/InterruptedTasksResumeDialog';
 import { buildErrorDiagnosisPrompt, prefillErrorDiagnosisDraft } from '@/lib/errorDiagnosisPrompt';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { toast } from '@/lib/toast';
 import { createLogger } from '@/lib/logger';
 import type { CrashDiagnosisSummary } from '../../../shared/crashDiagnosis';
@@ -39,6 +40,7 @@ export function StartupRecoveryDialogs({ suspended = false }: { suspended?: bool
   const hidden = suspended || coverHeld || brandStageMounted || localDbGateStatus !== 'ready';
 
   useEffect(() => {
+    if (isRendererIntranetEdition()) return;
     alive.current = true;
     let active = true;
     void window.electronAPI.getCrashDiagnosis().then((summary) => {

@@ -1,5 +1,6 @@
 import type { CindyRegion } from '@cindy/maker-shared/brand-identity';
 import TapDBAPI from '@/vendor/tapdb/tapdb.esm.min.js';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { createLogger } from '@/lib/logger';
 import { makerChatStore } from '@/lib/makerChatStore';
 import type { AuthStateObserver } from '@/lib/authService';
@@ -138,6 +139,7 @@ function syncWorkingReport(): void {
 }
 
 export function initTapdb(auth: AuthStateObserver): void {
+  if (isRendererIntranetEdition()) return;
   if (gateMounted) return;
   gateMounted = true;
 

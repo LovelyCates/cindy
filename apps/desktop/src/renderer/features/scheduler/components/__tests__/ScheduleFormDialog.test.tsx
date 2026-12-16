@@ -217,6 +217,21 @@ it('creates and reopens an automation with a plugin engine received through a pr
   }), true));
 });
 
+it('intranet edits remove stale IM notifications and retain desktop alerts', async () => {
+  vi.stubGlobal('__CINDY_INTRANET_EDITION_TEST__', true);
+  try {
+    const h = mount(schedule({ notify: { desktop: true, feishu: true, wecomGroup: true } }));
+    expect(screen.queryByText('scheduler.editor.fields.configFeishu')).toBeNull();
+    expect(screen.queryByText('scheduler.editor.fields.configWecomGroup')).toBeNull();
+    h.save();
+    await waitFor(() => expect(h.onSubmit).toHaveBeenCalledWith(expect.objectContaining({
+      notify: { desktop: true, feishu: false, wecomGroup: false },
+    }), true));
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('preserves configured run options when saving after editing the title', async () => {
   const expireAt = new Date(2027, 4, 1, 18, 30).getTime();
   const h = mount(
@@ -346,7 +361,8 @@ it('keeps the saved Webhook trigger while signed out', async () => {
   }), true));
 });
 
-it('offers plugin events while signed out and saves the chosen plugin', async () => {
+it.each([true, false])('offers plugin events while signed out and saves the chosen plugin (intranet=%s)', async intranet => {
+  vi.stubGlobal('__CINDY_INTRANET_EDITION_TEST__', intranet);
   const listEventSources = vi.fn(async () => [{ plugin: 'public/chat', name: 'Chat', state: 'listening',
     events: [{ type: 'message.received', name: 'Message', fields: ['chatId'] }, { type: 'mention', name: 'Mention', fields: [] }] }]);
   vi.stubGlobal('electronAPI', {
@@ -622,6 +638,17 @@ it('asks for a sigil when a GitLab item is only a number', async () => {
   expect(await screen.findByText('scheduler.editor.webhook.gitlabItem.errors.ambiguous')).toBeTruthy();
   form.save();
   await waitFor(() => expect(form.onSubmit).not.toHaveBeenCalled());
+});
+
+it('does not offer a Git event source when no local plugin is available in intranet mode', () => {
+  vi.stubGlobal('__CINDY_INTRANET_EDITION_TEST__', true);
+  try {
+    mount(schedule({}));
+    expect(screen.getByRole('radio', { name: 'scheduler.editor.trigger.timed' })).toBeTruthy();
+    expect(screen.queryByRole('radio', { name: 'scheduler.editor.trigger.event' })).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
 
 it('offers a single PR as the event source while signed out without event plugins', async () => {

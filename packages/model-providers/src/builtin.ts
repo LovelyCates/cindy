@@ -45,12 +45,12 @@ const withoutPiApi = (model: CatalogModel): CatalogModel => {
 const xaiClaudeModels = xaiFromCatalog.models['claude-code'] ?? [];
 const xaiCodexModels = xaiFromCatalog.models.codex ?? [];
 const xaiPiOverrides = new Map((xaiFromCatalog.models.pi ?? []).map((model) => [model.id, model]));
-const xaiPiModels = piNativeCatalogModels('xai', { group: 'grok' }).map((model) => ({
+const xaiPiModels = isIntranetEdition() ? [] : piNativeCatalogModels('xai', { group: 'grok' }).map((model) => ({
   ...model,
   ...xaiPiOverrides.get(model.id),
   id: model.id,
 }));
-const openAiPiModels = piNativeCatalogModels('openai-codex', {
+const openAiPiModels = isIntranetEdition() ? [] : piNativeCatalogModels('openai-codex', {
   idPrefix: 'chatgpt/',
   group: 'gpt',
 });

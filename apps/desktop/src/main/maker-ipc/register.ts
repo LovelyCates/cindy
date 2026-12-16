@@ -1,3 +1,5 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
+import { cliChoices, saveCliChoice } from '../cindy-brain/localIntranetCli.js';
 import { promoteProjectQuery } from '../hook-control/promoteProjectQuery.js';
 import { onceWebContentsEvent, onWebContentsEvent } from '../webContentsEventHubCore.js';
 import { createMemoryTaskCore } from './memoryTaskCore.js';
@@ -9147,6 +9149,32 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
   ipcMain.handle(MAKER_INVOKE.LIST_AVAILABLE_AGENTS, () => {
     return maker.listAvailableAgents();
   });
+  ipcMain.handle('maker:local-cli-choice', async (event, id: string, choice?: string) => {
+    assertTrustedAppRendererEvent(event);
+    if (!isIntranetEdition() || process.platform !== 'win32' || isDeviceLinkInvoke()
+      || (id !== 'dsh-acp' && id !== 'opencode-acp')) return null;
+    const base = app.getPath('userData');
+    const scan = () => cliChoices(id, process.env, base, true);
+    let result = scan();
+    if (choice !== undefined) {
+      let file: string | undefined;
+      if (choice === 'browse') {
+        const picked = await dialog.showOpenDialog({
+          title: id === 'dsh-acp' ? '选择 DSH 命令行程序' : '选择 OpenCode 命令行程序',
+          properties: ['openFile'], filters: [{ name: 'CLI', extensions: ['exe', 'cmd'] }],
+        });
+        if (!picked.canceled) file = picked.filePaths[0];
+      } else if (choice === '' || result.choices.some(item => item.file === choice)) {
+        file = choice;
+      } else throw new Error('未找到选中的 CLI，请重新检测。');
+      if (file !== undefined) {
+        saveCliChoice(id, file, base);
+        result = scan();
+      }
+    }
+    const { choices, automatic, selected, binary } = result;
+    return { choices, automatic, selected, binary };
+  });
   registerPluginEnginesIpc({
     handle: (channel, listener) => ipcMain.handle(channel, listener),
     assertTrusted: (event) => assertTrustedAppRendererEvent(event as Parameters<typeof assertTrustedAppRendererEvent>[0]),
@@ -17525,7 +17553,12 @@ export function registerMakerIpc(maker: Maker, options: RegisterMakerIpcOptions)
       return () => { stopNetworkWatch(); stopResumeWatch(); };
     },
   };
-  botGroupChatServiceHolder = withBotGroupUiMock(withChatServer(createBotGroupChatService(botGroupChatDeps), botGroupChatDeps), botGroupChatDeps);
+  const localGroups = createBotGroupChatService(botGroupChatDeps);
+  // The server adapter replaces room creation and reports enabled even when
+  // no chat endpoint exists. Local rooms use the owner's SQLite store directly.
+  botGroupChatServiceHolder = isIntranetEdition()
+    ? localGroups
+    : withBotGroupUiMock(withChatServer(localGroups, botGroupChatDeps), botGroupChatDeps);
   unsubscribeCompanionCloudBroadcast?.();
   unsubscribeCompanionCloudBroadcast = companionHomes.onChange((snapshot) => {
     const scope = captureDataOwnerBroadcastScope();
@@ -28614,6 +28647,7 @@ export function registerComputerUseIpc(): void {
   );
 
   ipcMain.handle(MAKER_INVOKE.COMPUTER_INSTALL_DRIVER, async () => {
+    if (isIntranetEdition()) throwIpcError('PRECONDITION_FAILED', 'INTRANET_DISABLED');
     let releaseMaintenance: (() => void) | null = null;
     try {
       releaseMaintenance = beginComputerDriverMaintenance();
@@ -28740,6 +28774,7 @@ export function registerComputerUseIpc(): void {
   });
 
   ipcMain.handle(MAKER_INVOKE.COMPUTER_CHECK_UPDATE, async (_event, options?: { force?: boolean }) => {
+    if (isIntranetEdition()) throwIpcError('PRECONDITION_FAILED', 'INTRANET_DISABLED');
     try {
       return await checkComputerDriverUpdate(undefined, { force: options?.force === true });
     } catch (err) {
@@ -28750,6 +28785,7 @@ export function registerComputerUseIpc(): void {
   ipcMain.handle(
     MAKER_INVOKE.COMPUTER_UPDATE_DRIVER,
     async (_event, opts?: { joinOnly?: boolean }) => {
+    if (isIntranetEdition()) throwIpcError('PRECONDITION_FAILED', 'INTRANET_DISABLED');
       const joinOnly = opts?.joinOnly === true;
       let releaseMaintenance: (() => void) | null = null;
       try {

@@ -231,7 +231,8 @@ function projectHarnesses(deps: PluginHarnessRegistryDeps, ghosts: InstalledGhos
           },
         } : {}),
         ...(hostModelRoutingDeclared ? { hostModelRoutingDeclared: true as const } : {}),
-        ...(harness.standaloneProvider === true ? { standaloneProvider: true as const } : {}),
+        ...(harness.standaloneProvider === true
+          ? { standaloneProvider: true as const } : {}),
         ...(status?.models ? { models: status.models.map((model) => ({ ...model, ...(model.efforts ? { efforts: [...model.efforts] } : {}) })) } : {}),
         ...(status?.modes ? { modes: [...status.modes] } : {}),
         ...(status?.defaultMode ? { defaultMode: status.defaultMode } : {}),

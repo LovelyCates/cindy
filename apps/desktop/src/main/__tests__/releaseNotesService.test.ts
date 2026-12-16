@@ -35,6 +35,18 @@ class MockResponse extends EventEmitter {
 }
 
 describe('releaseNotesService', () => {
+  it('intranet does not request release notices or their index', async () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    try {
+      const service = await import('../releaseNotesService');
+      expect(await service.fetchReleaseNotes('0.0.0')).toBeNull();
+      expect(await service.fetchReleaseNotesIndex()).toBeNull();
+      expect(requestMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   beforeEach(() => {
     vi.resetModules();
     requestMock.mockReset();

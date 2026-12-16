@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAppShellCover } from '@/contexts/AppShellCoverContext';
 import { useEnvCheck } from '@/contexts/EnvCheckContext';
@@ -68,7 +69,7 @@ export function StartupLogSupport() {
         content={
           open ? (
             <div className="flex flex-col gap-5">
-              <UploadLogsActionRow presentation="dialog" upload={upload} />
+              {!isRendererIntranetEdition() && <UploadLogsActionRow presentation="dialog" upload={upload} />}
               <OpenLogsRow presentation="dialog" />
             </div>
           ) : undefined

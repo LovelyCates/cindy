@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { setRendererIntranetEditionForTest } from '@/lib/intranetEdition';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setDataOwnerGeneration } from '@/contexts/dataOwnerGeneration';
@@ -48,6 +49,20 @@ beforeEach(() => {
   Object.defineProperty(window, 'electronAPI', { configurable: true, value: { maker: { chatServer: { ownedBots: mocks.ownedBots, manage: mocks.manage } } } });
 });
 afterEach(cleanup);
+afterEach(() => setRendererIntranetEditionForTest(undefined));
+
+it('only updates local members in the intranet edition', async () => {
+  setRendererIntranetEditionForTest(true);
+  const setBotGroupMembers = vi.fn().mockResolvedValue({ ok: true });
+  Object.assign(window.electronAPI.maker, { setBotGroupMembers });
+  render(<BotAddToGroupMenu botId="bot-1" />);
+  openMenu(); openExisting();
+  const item = await screen.findByRole('menuitem', { name: '旧本地群' });
+  expect(screen.queryByText('产品组')).toBeNull();
+  await act(async () => { fireEvent.click(item); });
+  expect(setBotGroupMembers).toHaveBeenCalledExactlyOnceWith({ groupId: 'room-local', botIds: ['bot-1'] });
+  expect(mocks.manage).not.toHaveBeenCalled();
+});
 
 it.each([
   ['paused', { status: 'paused' }],

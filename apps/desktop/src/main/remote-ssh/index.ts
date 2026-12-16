@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { isPassiveSharedUserDataInstance } from '../authManager.js';
 import { selectDesktopCodexAuth, sshCodexAuthActions, type SshCodexAuthExecutor } from './sshCodexAuthCore.js';
 import { createSshKeyOperations, captureSshAgentSession } from './sshKeyOperationsCore.js';
@@ -512,6 +513,7 @@ function editableConnectionFieldsChanged(left: HostConfig, right: HostConfig): b
 }
 
 async function readLatestSshConfigOrThrow(): Promise<ReadSshConfigResult> {
+  if (isIntranetEdition()) throw new Error('INTRANET_DISABLED');
   let result: ReadSshConfigResult;
   try {
     result = await readSshConfigDetailed(sshConfigPath, {
@@ -604,6 +606,7 @@ async function hydrateRemoteHostsUnqueued(
   preserveExistingEndpoints = false,
   requiredManagedAliases: ReadonlySet<string> = new Set(),
 ): Promise<void> {
+  if (isIntranetEdition()) return;
   let result: ReadSshConfigResult;
   try {
     result = await readSshConfigDetailed(sshConfigPath, {
@@ -1355,6 +1358,7 @@ function startNetworkRecovery(): void {
 let installCommandRegistered = false;
 
 export function registerRemoteSshInstallCommandIpc(): void {
+  if (isIntranetEdition()) return;
   if (installCommandRegistered) return;
   installCommandRegistered = true;
   ipcMain.handle(REMOTE_SSH_INVOKE.BUILD_INSTALL_CMD_INLINE, async (event, args: unknown) => {
@@ -1378,6 +1382,11 @@ export function registerRemoteSshInstallCommandIpc(): void {
 export function registerRemoteSshIpc(): void {
   if (registered) return;
   registered = true;
+  if (isIntranetEdition()) {
+    ipcMain.handle(REMOTE_SSH_INVOKE.CC_MGR_LIST_PENDING_UPGRADES, () => ({ pending: [] }));
+    ipcMain.handle(REMOTE_SSH_INVOKE.LIST, () => ({ hosts: [], warningCount: 0, diagnostic: null }));
+    return;
+  }
   if (app?.isReady?.()) startNetworkRecovery();
   else void app?.whenReady?.().then(() => { if (registered) startNetworkRecovery(); });
 

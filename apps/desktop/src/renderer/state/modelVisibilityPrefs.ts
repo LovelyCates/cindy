@@ -8,6 +8,7 @@ import { listModelFavorites } from './modelFavorites';
 
 import type { AgentKind } from '@/hooks/useAgentCapabilities';
 import { createLogger } from '@/lib/logger';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 
 const log = createLogger('ModelVisibilityPrefs');
 
@@ -440,8 +441,11 @@ function mirrorToMain(map: VisibilityMap): void {
   clearTimeout(mirrorRetryTimer);
   const ownerId = activeOwnerId;
   const generation = activeOwnerGeneration;
+  // A local intranet profile can run entirely on standalone ACP engines.
+  // There may never be a built-in provider scope to initialize.
+  const pluginOnlyAllowed = isRendererIntranetEdition() && activeOwnerMode === 'local';
   const pending = !!ownerId && (activeOwnerMigrationPending
-    || (mayInitializeDefaults && !initialization?.scopes.length));
+    || (!pluginOnlyAllowed && mayInitializeDefaults && !initialization?.scopes.length));
   const preferencesCorrupt = mapCorrupt || isActiveInitializationCorrupt() || adoptionInitializationSourceCorrupt;
   const policy = ownerId ? {
     followCatalogKeys: initialization?.followCatalogKeys ?? [],

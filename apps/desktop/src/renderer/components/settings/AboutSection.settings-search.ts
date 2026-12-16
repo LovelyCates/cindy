@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { TAB_LABEL_KEY } from '@/lib/tabLabels';
 import { defineSettings, type SettingsSearchModule } from './settingsSearchTypes';
 
@@ -11,7 +12,7 @@ export const aboutSettings = defineSettings({
   },
   appVersionLabel: {
     id: 'settings.about.appVersionLabel',
-    isVisible: ({ region, hostClientMode }) => region === 'cn' && !hostClientMode,
+    isVisible: ({ region, hostClientMode }) => isRendererIntranetEdition() || (region === 'cn' && !hostClientMode),
     fallbackTargetId: 'settings-panel-about',
     tab: 'about',
     targetId: 'settings-search-settings-about-appVersionLabel',
@@ -107,6 +108,7 @@ export const aboutSettings = defineSettings({
     titleKey: 'settings.about.debugLogLabel',
     sectionKey: 'settings.tabs.about',
     descriptionKey: 'settings.about.debugLogDescription',
+    descriptionKeyForContext: () => isRendererIntranetEdition() ? 'settings.about.intranetDebugLogDescription' : 'settings.about.debugLogDescription',
   },
   logsDirLabel: {
     id: 'settings.about.logsDirLabel',
@@ -147,5 +149,7 @@ export const aboutSettings = defineSettings({
 export default {
   id: 'about',
   order: 16,
-  entries: Object.values(aboutSettings),
+  entries: isRendererIntranetEdition()
+    ? [aboutSettings.about, aboutSettings.appVersionLabel, aboutSettings.debugLogLabel, aboutSettings.logsDirLabel]
+    : Object.values(aboutSettings),
 } satisfies SettingsSearchModule;

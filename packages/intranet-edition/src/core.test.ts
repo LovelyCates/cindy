@@ -9,6 +9,37 @@ import { assertPrivateAnswers } from './direct.ts';
 import { initializeLocalProfile, intranetUserDataDir } from './local-bootstrap.ts';
 import { installChromiumSwitches, installSessionWebRequestGuard } from './chromium-guard.ts';
 
+test('Windows desktop verifies pinned built-ins independently of machine policy files', async t => {
+  const { pluginPolicyEnvironment } = await import('./plugin-policy.ts');
+  const { createHash } = await import('node:crypto');
+  const dir = mkdtempSync(join(tmpdir(), 'desktop-seeds-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  for (const [id, worker, harness] of [['dsh-acp', 'worker.js', 'dsh-acp.js'], ['opencode-acp', 'worker.cjs', 'harness.cjs']]) {
+    const files: Record<string, string> = {};
+    for (const name of ['ghost.json', worker, harness, 'main.js']) {
+      const data = name === 'ghost.json' ? JSON.stringify({ id }) : name;
+      writeFileSync(join(dir, name), data);
+      files['official/' + id + '/' + name] = createHash('sha256').update(data).digest('hex');
+    }
+    const check = (name = worker) => pluginPolicyEnvironment(id, dir, join(dir, name), dir, files);
+    assert.equal(check().CINDY_LOCAL_CLI, id);
+    assert.equal(check(harness).CINDY_LOCAL_CLI, id);
+    assert.throws(() => check('main.js'), /NOT_APPROVED/);
+    assert.throws(() => pluginPolicyEnvironment('other', dir, join(dir, worker), dir, files), /NOT_APPROVED/);
+    assert.throws(() => pluginPolicyEnvironment(id, dir, join(dir, worker), dir));
+    for (const policy of ['plugin-policy.json', 'dsh-acp.json', 'opencode-acp.json', 'service-ca.pem']) {
+      writeFileSync(join(dir, policy), '{');
+      assert.equal(check().CINDY_LOCAL_CLI, id);
+      rmSync(join(dir, policy));
+    }
+    writeFileSync(join(dir, 'plugin-policy.json'), JSON.stringify({ version: 1, plugins: {} }));
+    assert.equal(check().CINDY_LOCAL_CLI, id);
+    rmSync(join(dir, 'plugin-policy.json'));
+    writeFileSync(join(dir, 'main.js'), 'changed');
+    assert.throws(() => check(), /DIGEST/);
+  }
+});
+
 const denied = [
   'https://api.openai.com', 'https://10.0.0.1.evil.com', 'https://a.corp.evil.test', 'https://notcorp',
   'http://[::ffff:8.8.8.8]', 'https://169.254.169.254', 'https://[fe80::1]', 'https://[64:ff9b::808:808]',

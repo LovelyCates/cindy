@@ -18,6 +18,7 @@ import { Tip } from '@/components/ui/tooltip';
 import '@/components/ui/button.css';
 import { getDataOwnerGeneration, isDataOwnerGenerationCurrent } from '@/contexts/dataOwnerGeneration';
 import { toast } from '@/lib/toast';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { BotGroupCreateDialog, isSelectable } from './BotGroupCreateDialog';
 import { refreshBotGroups, useBotGroupList } from './botGroupStore';
 import { useBotProfiles } from './botStore';
@@ -40,6 +41,8 @@ export function BotAddToGroupMenu({ botId, deviceId, name }: { botId: string; de
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
+  const localOnly = isRendererIntranetEdition();
+  if (localOnly && deviceId) return null;
   let botName: string | null = null;
   if (!deviceId) {
     if (!localBot || !isSelectable(localBot)) return null;
@@ -51,7 +54,7 @@ export function BotAddToGroupMenu({ botId, deviceId, name }: { botId: string; de
     botName = remoteBot?.name || cloudActor.name || name || null;
   }
   if (!botName) return null;
-  const joinable = groups.filter(group => group.serverBacked && !group.archived
+  const joinable = groups.filter(group => (localOnly ? !group.serverBacked : group.serverBacked) && !group.archived
     && !group.members.some(member => member.botId === botId));
 
   async function addTo(groupId: string, groupName: string) {
@@ -60,6 +63,18 @@ export function BotAddToGroupMenu({ botId, deviceId, name }: { botId: string; de
     const owner = getDataOwnerGeneration();
     const failed = (code: string) => { if (isDataOwnerGenerationCurrent(owner)) toast.error(t(chatErrorKey(code))); };
     try {
+      if (localOnly) {
+        const group = joinable.find(item => item.id === groupId);
+        if (!group) return;
+        const result = await window.electronAPI.maker.setBotGroupMembers({
+          groupId, botIds: [...group.members.map(member => member.botId), botId],
+        });
+        if (!isDataOwnerGenerationCurrent(owner)) return;
+        if (!result.ok) { failed(result.errorCode); return; }
+        refreshBotGroups();
+        navigate(groupRoute(groupId));
+        return;
+      }
       const api = window.electronAPI.maker.chatServer;
       const owned = await api.ownedBots();
       if (!isDataOwnerGenerationCurrent(owner)) return;
@@ -128,7 +143,7 @@ export function BotAddToGroupMenu({ botId, deviceId, name }: { botId: string; de
         <BotGroupCreateDialog
           privateChatBotId={botId}
           onOpenChange={open => { if (!open) { setCreating(false); trigger.current?.focus(); } }}
-          onCreated={id => { setCreating(false); navigate(groupRoute(id), { state: { createdGroupInvite: id } }); }}
+          onCreated={id => { setCreating(false); navigate(groupRoute(id), { state: localOnly ? null : { createdGroupInvite: id } }); }}
         />
       ) : null}
     </>

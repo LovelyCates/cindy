@@ -213,6 +213,18 @@ describe('execution devices', () => {
     expect(isExecutionDeviceCandidate(device({ platform: 'ios' }))).toBe(false);
   });
 
+  it('keeps local intranet collaboration independent of Device Link', async () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    try {
+      const { workers, remoteInvoke } = setup({ devices: [device({})] });
+      await expect(workers.listExecutionDirectory()).resolves.toEqual({ devices: [], authoritative: true });
+      await expect(workers.listExecutionDevices()).resolves.toEqual([]);
+      expect(remoteInvoke).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('lists outdated devices as unsupported and leaves out devices that did not answer', async () => {
     const { workers } = setup({
       devices: [

@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useEffect, useState } from 'react';
 
 import type { StructuredDiagnosticsStatusPayload } from '../../shared/logUpload';
@@ -7,7 +8,7 @@ export function useStructuredDiagnosticsStatus(refreshKey: unknown): StructuredD
 
   useEffect(() => {
     const api = window.electronAPI;
-    if (typeof api?.getStructuredDiagnosticsStatus !== 'function') return undefined;
+    if (isRendererIntranetEdition() || typeof api?.getStructuredDiagnosticsStatus !== 'function') return undefined;
     let cancelled = false;
     let sawBroadcast = false;
     const unsubscribe = typeof api.onStructuredDiagnosticsStatusChange === 'function'

@@ -5,7 +5,9 @@ import {
   hasProxyEnvConfig,
   stripInheritedCliProxyBridgeEnv,
 } from '@cindy/anthropic-compat-proxy';
-import { utilityProcess } from 'electron';
+import { app, utilityProcess } from 'electron';
+import seeds from '../../../../../scripts/intranet/approved-seeds.json';
+import { localCliEnvironment } from './localIntranetCli.js';
 import { ensureCliProxyBridge } from '../maker-host/cli-proxy-bridge.js';
 import { resolveDesktopOutboundProxy } from '../maker-host/outbound-proxy-resolver.js';
 import { toolchainThreadCapEnv } from '../maker-host/toolchain-thread-cap.js';
@@ -81,7 +83,13 @@ function applyIntranetPluginEnvironment(env: NodeJS.ProcessEnv, ghostId: string,
   for (const key of Object.keys(env)) {
     if (/^(?:NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|SSL_CERT_DIR|CINDY_INTRANET_POLICY_DIR|NODE_OPTIONS|NODE_TLS_REJECT_UNAUTHORIZED)$/i.test(key)) delete env[key];
   }
-  Object.assign(env, pluginPolicyEnvironment(ghostId, cwd, entryPath));
+  for (const key of Object.keys(env)) if (/^CINDY_LOCAL_CLI/i.test(key)) delete env[key];
+  const policy = pluginPolicyEnvironment(ghostId, cwd, entryPath, undefined,
+    process.platform === 'win32' ? seeds.files : undefined);
+  Object.assign(env, policy);
+  if (policy.CINDY_LOCAL_CLI) {
+    Object.assign(env, localCliEnvironment(ghostId, process.env, app.getPath('userData')));
+  }
   env.CINDY_EDITION = 'intranet';
   return env;
 }

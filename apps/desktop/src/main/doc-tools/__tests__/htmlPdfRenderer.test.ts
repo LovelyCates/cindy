@@ -152,6 +152,26 @@ afterEach(async () => {
 });
 
 describe('渲染窗的安全配置', () => {
+  it('内源渲染窗等会话保护就绪后才加载本地文件', async () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    const guard = await import('@cindy/intranet-edition/chromium-guard');
+    let ready!: () => void;
+    const gate = new Promise<void>(resolve => { ready = resolve; });
+    const install = vi.spyOn(guard, 'installSessionWebRequestGuard').mockReturnValue(gate);
+    try {
+      const result = renderHtmlToPdf({ ...BASE_INPUT, html: '<p>QA</p>' });
+      await vi.waitFor(() => expect(install).toHaveBeenCalledOnce());
+      expect(FakeBrowserWindow.calls).not.toContain('loadFile');
+      ready();
+      await result;
+      expect(FakeBrowserWindow.calls).toContain('loadFile');
+    } finally {
+      ready();
+      install.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('§3 的安全字段全部显式写死,且没有 preload、不 show', async () => {
     await renderHtmlToPdf({ ...BASE_INPUT, html: '<p>x</p>' });
     const win = FakeBrowserWindow.instances[0]!;

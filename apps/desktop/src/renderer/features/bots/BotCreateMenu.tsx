@@ -5,6 +5,7 @@ import { Bot, Link2, Plus, Users } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BotRosterView } from './BotRosterView';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { BotGroupCreateDialog } from './BotGroupCreateDialog';
 import { ChatInviteDialog } from './ChatInviteDialog';
 import { useTranslation } from 'react-i18next';
@@ -57,11 +58,13 @@ export function BotCreateMenu({ variant, label }: {
               <Users size={14} className="mr-2" />
               {t('bots.groupChat.create.title')}
             </DropdownMenuItem>
+            {!isRendererIntranetEdition() && <>
             <DropdownMenuSeparator />
             <DropdownMenuItem onSelect={() => setDialog('join')}>
               <Link2 size={14} className="mr-2" />
               {t('bots.list.joinWithLink')}
             </DropdownMenuItem>
+            </>}
           </DropdownMenuContent>
         </DropdownMenu>
       )}

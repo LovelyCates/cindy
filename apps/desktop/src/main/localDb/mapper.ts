@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { isBoundInboxSession } from '../hook-control/inboxBinding.js';
 import { normalizePrTrigger } from '@cindy/maker-scheduler/pr-trigger';
 import { projectHandoffPreview } from '../maker-ipc/agentHandoff.js';
@@ -757,6 +758,11 @@ function serializeScriptConfig(config: ScriptExecutionConfig | undefined): strin
 }
 
 export function scheduleToCamel(row: ScheduleRow): Schedule {
+  const intranet = isIntranetEdition();
+  const webhook = parseWebhookTrigger(row.webhookTrigger);
+  // Preserve local plugin events. Never turn a legacy external trigger into a timer.
+  const externalWebhook = intranet && !!row.webhookTrigger && webhook?.source?.preset !== 'plugin';
+  const manualOnly = intranet && (!!row.prTrigger || externalWebhook);
   return {
     id: row.id,
     name: row.name,
@@ -765,15 +771,15 @@ export function scheduleToCamel(row: ScheduleRow): Schedule {
     jobConfig: row.jobConfig ?? undefined,
     executionMode: row.executionMode === 'script' ? 'script' : 'agent',
     scriptConfig: parseScriptConfig(row.scriptConfig),
-    ...(row.prTrigger ? { prTrigger: parsePrTrigger(row.prTrigger) } : {}),
-    webhookTrigger: parseWebhookTrigger(row.webhookTrigger),
+    ...(!intranet && row.prTrigger ? { prTrigger: parsePrTrigger(row.prTrigger) } : {}),
+    webhookTrigger: externalWebhook ? undefined : webhook,
     source: row.source === 'project' ? 'project' : row.source === 'bot' ? 'bot' : 'user',
     projectConfigId: row.projectConfigId ?? undefined,
     kind: row.kind,
     cronExpr: row.cronExpr,
     timezone: row.timezone,
     recurring: !!row.recurring,
-    manual: !!row.manual,
+    manual: manualOnly || !!row.manual,
     intervalMs: row.intervalMs ?? undefined,
     agentKind: row.agentKind as SchedulerAgentKind,
     modelAgentKind: row.modelAgentKind ?? undefined,
@@ -807,8 +813,8 @@ export function scheduleToCamel(row: ScheduleRow): Schedule {
     groupDelivery: parseGroupDelivery(row.groupDelivery),
     notify: {
       desktop: !!row.notifyDesktop,
-      feishu: !!row.notifyFeishu,
-      ...(row.notifyWecomGroup ? { wecomGroup: true } : {}),
+      feishu: !intranet && !!row.notifyFeishu,
+      ...(!intranet && row.notifyWecomGroup ? { wecomGroup: true } : {}),
     },
     status: row.status as ScheduleStatus,
     createdAt: row.createdAt,

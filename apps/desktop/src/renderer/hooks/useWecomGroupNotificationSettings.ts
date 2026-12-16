@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useCallback, useEffect, useState } from 'react';
 
 const LEGACY_SESSION_NOTIFICATION_KEY = 'notifications.wecomGroupEnabled';
@@ -9,6 +10,7 @@ export function useWecomGroupNotificationSettings() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    if (isRendererIntranetEdition()) return;
     let cancelled = false;
     try {
       localStorage.removeItem(LEGACY_SESSION_NOTIFICATION_KEY);

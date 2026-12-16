@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { captureLocalSshDocument, readDocumentSshDraft } from '../remote-ssh/sshConnectedPathCore.js';
 import { blockingArchiveStatus, optedInArchiveStatus, MAX_TASK_ARCHIVE_PRS, PR_STATUS_BATCH } from './taskArchivePrStatusCore.js';
 import type { TaskArchiveSnapshot } from '@cindy/maker-shared/ghost-card-task-archive';
@@ -390,6 +391,7 @@ export async function readGithub(
   method: GithubReadMethod,
   args: unknown,
 ): Promise<Record<string, unknown>> {
+  if (isIntranetEdition()) throw new Error('INTRANET_DISABLED');
   if (!githubReadService) throw new Error('HOST_NOT_READY');
   return githubReadService.read(method, args);
 }
@@ -469,21 +471,23 @@ export function registerGitContextIpc(deps?: { readGitlabPluginToken?: (host: st
     prStatusService?.invalidateGithubAuthFailures();
   });
   githubReadService = createGithubReadService(prStatusService);
-  setGithubReadRuntime({
+  if (!isIntranetEdition()) setGithubReadRuntime({
     read: readGithub,
     manage: manageGithubPrs,
     find: (args, remote) => listGithubPrSessions(args, getDeviceId(), remote),
   });
-  registerGithubSetupIpc(() => {
+  if (!isIntranetEdition()) registerGithubSetupIpc(() => {
     prStatusService?.invalidate();
     githubTransport.invalidate();
   });
   ipcMain.handle('git-context:github-item:resolve', async (event, repository: unknown, number: unknown) => {
+    if (isIntranetEdition()) throw new Error('INTRANET_DISABLED');
     assertTrustedAppRendererEvent(event);
     if (typeof repository !== 'string' || typeof number !== 'number') throwIpcError('INVALID_PARAMS', 'repository and number are required');
     return resolveGithubItem(repository, number);
   });
   ipcMain.handle(GITHUB_READ_CHANNEL, async (event, payload: unknown) => {
+    if (isIntranetEdition()) throw new Error('INTRANET_DISABLED');
     const remote = getDeviceLinkInvokeContext();
     if (!remote) assertTrustedAppRendererEvent(event);
     const source = remote
@@ -617,18 +621,21 @@ export function registerGitContextIpc(deps?: { readGitlabPluginToken?: (host: st
   ipcMain.handle(GIT_CONTEXT_INVOKE.UNWATCH, watchHandlers.unwatch);
 
   ipcMain.handle(GIT_CONTEXT_INVOKE.PR_REFS_LIST, async (_e, sessionId: unknown) => {
+    if (isIntranetEdition()) return [];
     const sid = requireString(sessionId, 'sessionId');
     void ensurePrRefsBackfill();
     return listPrRefs(sid);
   });
 
   ipcMain.handle(GIT_CONTEXT_INVOKE.PR_REFS_LIST_ALL, async () => {
+    if (isIntranetEdition()) return [];
     if (getCurrentDbClientUserId() === null) return null;
     void ensurePrRefsBackfill();
     return isDeviceLinkInvoke() ? listRemoteListablePrRefs() : listAllPrRefs();
   });
 
   ipcMain.handle(GIT_CONTEXT_INVOKE.PR_REFS_MANAGE, async (event, payload: unknown) => {
+    if (isIntranetEdition()) throw new Error('INTRANET_DISABLED');
     if (!isDeviceLinkInvoke()) assertTrustedAppRendererEvent(event);
     const obj = payload as {
       sessionId?: unknown;
@@ -676,6 +683,7 @@ export function registerGitContextIpc(deps?: { readGitlabPluginToken?: (host: st
   });
 
   const statusHandler = async (event: Electron.IpcMainInvokeEvent, queries: unknown, options?: unknown) => {
+    if (isIntranetEdition()) return [];
     let rawQueries: unknown = queries;
     let remoteSessionId: string | null = null;
     if (isDeviceLinkInvoke()) {
@@ -757,7 +765,7 @@ export async function readSessionPrStatuses(
   sessionId: string,
   limit = 3,
 ): Promise<PrStatusResult[]> {
-  if (!prStatusService) return [];
+  if (isIntranetEdition() || !prStatusService) return [];
   const refs = (await listPrRefs(sessionId)).slice(0, limit);
   if (refs.length === 0) return [];
   return prStatusService.getStatuses(refs);

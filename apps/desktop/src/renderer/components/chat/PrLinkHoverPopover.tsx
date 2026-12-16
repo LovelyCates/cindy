@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import {
   useCallback,
   useEffect,
@@ -182,7 +183,7 @@ export function PrLinkHoverPopover({
       }}
     >
       <PopoverAnchor asChild>{children(hoverProps)}</PopoverAnchor>
-      {active && (
+      {!isRendererIntranetEdition() && active && (
         <PrLinkHoverActive
           prRef={prRef}
           sessionId={sessionId}

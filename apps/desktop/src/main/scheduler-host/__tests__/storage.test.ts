@@ -82,6 +82,27 @@ function baseSchedule(overrides: Partial<Schedule> = {}): Schedule {
 }
 
 describe('scheduleToCamel', () => {
+  it('intranet mode suppresses legacy external triggers without changing local plugin events', () => {
+    vi.stubEnv('CINDY_EDITION', 'intranet');
+    try {
+      const old = scheduleToCamel(baseRow({
+        manual: false,
+        prTrigger: JSON.stringify({ url: 'legacy-pr-fixture', change: 'any' }),
+        webhookTrigger: JSON.stringify({ endpointId: 'old', source: { preset: 'github-app' } }),
+        notifyDesktop: true, notifyFeishu: true, notifyWecomGroup: true,
+      }));
+      expect(old.manual).toBe(true);
+      expect(old.prTrigger).toBeUndefined();
+      expect(old.webhookTrigger).toBeUndefined();
+      expect(old.notify).toEqual({ desktop: true, feishu: false });
+      const local = { endpointId: 'local', source: { preset: 'plugin', sources: [{ plugin: 'internal/chat' }] } };
+      expect(scheduleToCamel(baseRow({ webhookTrigger: JSON.stringify(local) })).webhookTrigger).toEqual(local);
+      expect(scheduleToCamel(baseRow({ manual: false })).manual).toBe(false);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('合成 notify {desktop, feishu} 嵌套对象', () => {
     const s = scheduleToCamel(baseRow({ notifyDesktop: true, notifyFeishu: true }));
     expect(s.notify).toEqual({ desktop: true, feishu: true });

@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import './browser-runtime-env.js';
 import nodePath from 'node:path';
 import { app, clipboard, ipcMain } from 'electron';
@@ -48,7 +49,7 @@ export function registerBrowserBackendIpc() {
   ipcMain.handle('browser-backend:get-health', handlers.getHealth);
   ipcMain.handle('browser-backend:recover', handlers.recover);
   ipcMain.handle('browser-backend:probe-source-read', handlers.probeSourceRead);
-  ipcMain.handle('browser-backend:open-extension-store', handlers.openExtensionStore);
+  if (!isIntranetEdition()) ipcMain.handle('browser-backend:open-extension-store', handlers.openExtensionStore);
   ipcMain.handle('rsb-browser-bridge:set-active-session', (_event, payload: unknown) => {
     const obj = requireObject(payload, 'set-active-session payload');
     setActiveRsbSessionId(optionalNullableString(obj.sessionId) ?? null);

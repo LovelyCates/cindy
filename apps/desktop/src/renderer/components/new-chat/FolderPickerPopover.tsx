@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { ProjectIcon } from '@/features/cc-agent/sidebar/ProjectIcon';
 import { useProjectInfo } from '@/features/cc-agent/hooks/useProjectInfo';
 import { resolveProjectIcon } from '@cindy/maker-shared/project-alias-sync';
@@ -179,7 +180,7 @@ export function FolderPickerPopover({
   alwaysShowProjectSearch = false,
   deviceScope,
   onRemoveRemoteProject,
-  onAddRemoteProject,
+  onAddRemoteProject: addRemoteProject,
   onCreateProject,
   side,
   align = 'end',
@@ -188,6 +189,7 @@ export function FolderPickerPopover({
   children,
 }: FolderPickerPopoverProps) {
   const { t } = useTranslation();
+  const onAddRemoteProject = isRendererIntranetEdition() ? undefined : addRemoteProject;
   const isProjectPicker = projectOptions !== undefined;
   const effectiveProjectOptions = useMemo(
     () => (projectOptions ?? []).filter((option) => !isTeammateProjectPath(option.path)),

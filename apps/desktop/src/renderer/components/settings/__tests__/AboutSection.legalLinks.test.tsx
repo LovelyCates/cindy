@@ -59,6 +59,21 @@ describe('AboutSection legal links', () => {
 
   afterEach(() => cleanup());
 
+  it('shows the local app version without mounting external runtime checks in intranet mode', () => {
+    vi.stubGlobal('__CINDY_INTRANET_EDITION_TEST__', true);
+    const getBinaryVersion = vi.fn().mockResolvedValue({ version: '1' });
+    Object.assign(window.electronAPI, { appDisplayVersion: '0.0.0-test', maker: { agent: { getBinaryVersion } } });
+    try {
+      render(<AboutSection />);
+      expect(screen.getByText('0.0.0-test')).toBeTruthy();
+      expect(getBinaryVersion).not.toHaveBeenCalled();
+      expect(screen.queryByText('settings.about.debugLogDescription')).toBeNull();
+      expect(screen.queryByText('settings.about.legal.termsOfServiceLabel')).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('opens the displayed social destinations in community-first order when logged out', async () => {
     const officialUrl = officialCommunityGroupShareUrl(CURRENT_CINDY_REGION);
     render(<AboutSection />);

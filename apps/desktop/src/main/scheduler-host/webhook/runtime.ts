@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { githubAppAuthorization, configureGithubAppRefresh } from '../../git-context/githubAppAuthorization.desktop.js';
 import { app, BrowserWindow, Notification } from 'electron';
 import type { Scheduler } from '@cindy/maker-scheduler';
@@ -38,6 +39,7 @@ async function notifyQuotaExhausted({ limit, resetAt }: RemoteWebhookQuota): Pro
 
 export async function startScheduleWebhooks(scheduler: Scheduler, logger: Logger): Promise<void> {
   if (host) return;
+  const intranet = isIntranetEdition();
   const startingGeneration = generation;
   const [authManager, { getAppCapabilities }, { getClientEndpoint }, { createOutboundHttpAgent, outboundFetch }] =
     await Promise.all([
@@ -49,13 +51,13 @@ export async function startScheduleWebhooks(scheduler: Scheduler, logger: Logger
   if (host || startingGeneration !== generation) return;
   const isSignedIn = (): boolean => getAppCapabilities().canUseCindyAccountServices;
   const next = new ScheduleWebhookHost(scheduler, logger, {
-    local: localIngressEnabled(),
+    local: !intranet && localIngressEnabled(),
     onQuotaExhausted: (quota) => {
       void notifyQuotaExhausted(quota).catch((error: unknown) => {
         logger.warn?.('[schedule-webhook] quota notification failed', { error: String(error) });
       });
     },
-    remote: {
+    remote: intranet ? undefined : {
       onGithubAuthorized: grant => githubAppAuthorization.save(grant),
       onGithubDisconnected: () => githubAppAuthorization.clear(),
       githubPrHeads: async urls => {
@@ -83,7 +85,7 @@ export async function startScheduleWebhooks(scheduler: Scheduler, logger: Logger
     },
   });
   host = next;
-  configureGithubAppRefresh(credential => next.refreshGithubAuthorization(credential));
+  if (!intranet) configureGithubAppRefresh(credential => next.refreshGithubAuthorization(credential));
   let ownerGeneration = authManager.getAuthState().ownerGeneration;
   stopWatchingAuth = authManager.onAuthStateChange((state) => {
     const changed = ownerGeneration !== state.ownerGeneration || !state.isAuthenticated;

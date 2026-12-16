@@ -26,6 +26,7 @@ const SOURCE_NAMES = {
   'claude-code': 'Claude Code',
   codex: 'Codex',
   opencode: 'OpenCode',
+  dsh: 'DeepSeek Harness',
 };
 const WIRES = [
   'anthropic-messages',

@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { usesMacProtectionOverride } from '../../../shared/macControlPermission';
 import { usePluginInPlace } from '@/features/plugin/lib/pluginInPlace';
 import { computerUseSettings } from './ComputerUseSection.settings-search';
@@ -776,6 +777,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
   }, [driverUpdatePending]);
 
   const refreshDriverUpdateCheck = useCallback(async (force = false) => {
+    if (isRendererIntranetEdition()) return;
     setDriverCheckPending(true);
     setDriverCheckFailed(false);
     try {
@@ -1186,6 +1188,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
       let nextStatus = computerStatus;
       try {
         if (next && !nextStatus?.installed) {
+          if (isRendererIntranetEdition()) return;
           setComputerInstallPending(true);
           const installResult = await window.electronAPI.maker.computer.installDriver();
           if (!isCurrentFlow()) return;
@@ -1536,7 +1539,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
               }
               userBrowserPluginSupportsControl={userBrowserPlugin?.manifest.browserExtension?.pageControl === true}
               userBrowserSetupBusy={userBrowserSetupBusy}
-              onSetUpUserBrowser={() => void handleSetUpUserBrowser()}
+              onSetUpUserBrowser={isRendererIntranetEdition() && (browserBackendHealth?.reason === 'extension-disconnected' || browserBackendHealth?.reason === 'browser-missing') ? undefined : () => void handleSetUpUserBrowser()}
             />
           ) : null}
           {browserBackendKind === 'external' ? (
@@ -1593,7 +1596,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
                   >
                     {t('settings.computerUse.browser.switchToSidebarBrowser')}
                   </Button>
-                  <Button
+                  {!isRendererIntranetEdition() && <Button
                     data-settings-search-action="Open Chrome download page to install a native non-Snap external browser on Linux"
                     variant="secondary"
                     size="sm"
@@ -1603,9 +1606,9 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
                   >
                     <Download size={12} className="shrink-0" />
                     {t('settings.computerUse.browser.download')}
-                  </Button>
+                  </Button>}
                 </div>
-              ) : (
+              ) : isRendererIntranetEdition() ? null : (
                 <Button data-setting-id={computerUseSettings.browserTitle.id}
                   variant="secondary"
                   size="sm"
@@ -1658,7 +1661,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
             trailing={
               <Switch data-setting-id={computerUseSettings.directControlTitle.id}
                 checked={computerSwitchChecked}
-                disabled={computerSwitchDisabled}
+                disabled={computerSwitchDisabled || (isRendererIntranetEdition() && !computerStatus?.installed && !computerEnabled)}
                 onCheckedChange={handleToggleComputer}
                 aria-label={t('settings.computerUse.directControl.toggleAria')}
               />
@@ -1722,7 +1725,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
                       iconSrc={accessibilityPermissionIcon}
                       granted={computerAccessibilityGranted}
                       pending={computerAccessibilityPending}
-                      disabled={!computerStatus.installed && computerPermissionPending}
+                      disabled={!computerStatus.installed && (isRendererIntranetEdition() || computerPermissionPending)}
                       actionLabel={
                         computerAccessibilityGranted
                           ? t('settings.computerUse.directControl.permissions.granted')
@@ -1745,7 +1748,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
                         iconSrc={screenRecordingPermissionIcon}
                         granted={computerScreenRecordingGranted}
                         pending={computerScreenRecordingPending}
-                        disabled={!computerStatus.installed && computerPermissionPending}
+                        disabled={!computerStatus.installed && (isRendererIntranetEdition() || computerPermissionPending)}
                         actionLabel={
                           computerScreenRecordingGranted
                             ? t('settings.computerUse.directControl.permissions.granted')
@@ -1789,7 +1792,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
                         </span>
                       </>
                     ) : null}
-                    {computerStatus.installed ? (
+                    {!isRendererIntranetEdition() && computerStatus.installed ? (
                       <>
                         {!driverUpdate?.updateAvailable ||
                         driverCheckPending ||
@@ -1875,7 +1878,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
                         </Button>
                       </>
                     ) : null}
-                    {computerStatus.installed ? (
+                    {!isRendererIntranetEdition() && computerStatus.installed ? (
                       <Button data-settings-search-action="Retry, inspect or install the selected computer-control dependency"
                         variant="secondary"
                         size="sm"
@@ -1938,7 +1941,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
                       </p>
                     ) : null}
                   </div>
-                  <div>
+                  {!isRendererIntranetEdition() && <div>
                     <Button data-settings-search-action="Retry, inspect or install the selected computer-control dependency"
                       variant="secondary"
                       size="sm"
@@ -1949,7 +1952,7 @@ export function ComputerUseSection({ workingDir }: ComputerUseSectionProps) {
                       <ExternalLink size={12} className="shrink-0" />
                       {t('settings.computerUse.directControl.openSourceProject')}
                     </Button>
-                  </div>
+                  </div>}
                 </SettingsBlock>
               ) : null}
             </>

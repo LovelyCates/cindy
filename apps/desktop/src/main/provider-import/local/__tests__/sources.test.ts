@@ -23,6 +23,16 @@ afterEach(async () => {
 });
 
 describe('saved API sources (isolated fake credentials only)', () => {
+  it('imports only an explicit private DSH endpoint and a static key from its home', async () => {
+    const intranet = { ...context, env: { CINDY_EDITION: 'intranet' } };
+    await put('.dsh/.env', 'DEEPSEEK_BASE_URL=http://127.0.0.1:8999/anthropic\nDEEPSEEK_API_KEY=synthetic');
+    const result = await readLocalProviderSource('dsh', intranet);
+    expect(result.entries[0]?.endpoints[0]).toMatchObject({
+      protocol: 'anthropic-messages', baseUrl: 'http://127.0.0.1:8999/anthropic', apiKey: 'synthetic',
+    });
+    await put('.dsh/.env', 'DEEPSEEK_BASE_URL=http://8.8.8.8\nDEEPSEEK_API_KEY=synthetic');
+    expect((await readLocalProviderSource('dsh', intranet)).entries).toEqual([]);
+  });
   it('keeps strings intact in JSONC and rejects truncated comments', () => {
     expect(staticJson('{"url":"https://relay.test/a,}", /* x */ "a":[1, /* y */],}')).toEqual({
       url: 'https://relay.test/a,}',

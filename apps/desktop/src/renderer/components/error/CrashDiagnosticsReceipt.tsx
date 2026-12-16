@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -50,7 +51,7 @@ export function CrashDiagnosticsReceipt({
 
   useEffect(() => {
     const api = window.electronAPI;
-    if (startedRef.current || typeof api?.getStructuredDiagnosticsStatus !== 'function') return;
+    if (isRendererIntranetEdition() || startedRef.current || typeof api?.getStructuredDiagnosticsStatus !== 'function') return;
     startedRef.current = true;
     const update = (next: CrashReceiptState) => {
       if (mountedRef.current) setState(next);

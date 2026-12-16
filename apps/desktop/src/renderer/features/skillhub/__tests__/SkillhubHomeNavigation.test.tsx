@@ -156,6 +156,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('Skill home navigation', () => {
+  it('renders populated local skill groups without public catalog or publish hints in intranet mode', () => {
+    vi.stubGlobal('__CINDY_INTRANET_EDITION_TEST__', true);
+    try {
+      renderCatalog();
+      expect(screen.getByText('calendar-tools')).toBeTruthy();
+      expect(screen.queryByRole('radio', { name: 'skillhub.home.catalogFilter.public' })).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
   it.each(['overall', 'partial'] as const)('offers recovery from a %s scan failure', (failure) => {
     if (failure === 'overall') mocks.store.error = 'temporary scan preparation failure';
     else mocks.store.sources = [{ kind: 'skill', scope: 'project', projectRoot: '/denied', path: '/denied',
