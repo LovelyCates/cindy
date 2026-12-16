@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { Button } from '@/components/ui/button';
 import { ErrorNotice } from '@/components/ui/error-notice';
 import { CatalogDeviceScope, type CatalogDeviceControl } from '@/features/plugin/useCatalogDevice';
@@ -84,6 +85,7 @@ export function SkillhubHomeView(
     onSelectCatalogTab?: (tab: 'plugins' | 'skills') => void;
   } = {},
 ) {
+  if (isRendererIntranetEdition()) return <SkillhubHomeContent {...props} />;
   return (
     <CatalogDeviceScope>
       {(device, online, generation, deviceControl) =>
@@ -127,7 +129,9 @@ export function SkillhubHomeContent({
   const { skills, sources, error, loading, projects, bootstrapped, syncResults } = useSkillhub();
   const scanErrors = (sources ?? []).flatMap((source) => source.status.state === 'error'
     ? [`${source.projectRoot || source.path}\n${source.status.message}`.trim()] : []);
-  const { catalogTab, query, setCatalogTab, setQuery } = useSkillhubHomeNavigation(navigationLocation);
+  const intranet = isRendererIntranetEdition();
+  const { catalogTab: savedCatalogTab, query, setCatalogTab, setQuery } = useSkillhubHomeNavigation(navigationLocation);
+  const catalogTab = intranet ? 'local' : savedCatalogTab;
   const normalizedQuery = query.trim().toLocaleLowerCase();
 
   const { user } = useAuth();
@@ -160,7 +164,7 @@ export function SkillhubHomeContent({
     initialCategoryFilter: initialSearch.get('category') ?? CATEGORY_ALL,
   });
   const categoryScope = marketRequest.scope === 'team' ? 'team' : 'market';
-  const { categories } = useCategoryList(categoryScope);
+  const { categories } = useCategoryList(categoryScope, !intranet);
   const previousMarketRequest = useRef(marketRequest);
   useEffect(() => {
     setCatalogScope(marketRequest.scope);
@@ -355,7 +359,7 @@ export function SkillhubHomeContent({
             </header>
 
             <div className="flex min-w-0 flex-col gap-3" data-catalog-region="filters">
-              <div className="flex min-w-0 items-center justify-between gap-2 border-b border-[var(--border-default)]" style={WINDOW_NO_DRAG_STYLE}>
+              {!intranet && <div className="flex min-w-0 items-center justify-between gap-2 border-b border-[var(--border-default)]" style={WINDOW_NO_DRAG_STYLE}>
                 <SegmentedControl
                   className="skill-catalog-source-tabs min-w-0"
                   role="radiogroup"
@@ -387,7 +391,7 @@ export function SkillhubHomeContent({
                   {t('skillhub.home.catalogMore')}
                   <ChevronRight size={13} strokeWidth={1.8} aria-hidden="true" />
                 </button>
-              </div>
+              </div>}
               {showMarketCatalog && categories.length > 0 ? (
                 <SkillCategoryFilterBar
                   categories={categories}
@@ -621,7 +625,7 @@ function LocalGroup({
                     {displayDescription}
                   </span>
                 )}
-                <SkillPublishUpdateHint skill={s} knownCreator={active && sync?.exists === true && sync.isCreator === true} />
+                {!intranet && <SkillPublishUpdateHint skill={s} knownCreator={active && sync?.exists === true && sync.isCreator === true} />}
               </span>
               <span className="mt-1 flex size-7 shrink-0 items-center justify-center rounded-lg border border-transparent text-[var(--text-secondary)] transition-[background-color,color,transform] group-hover:translate-x-0.5 group-hover:bg-[var(--surface-chip)] group-hover:text-[var(--text-primary)] group-active:translate-x-0 group-active:scale-95">
                 <ChevronRight size={15} strokeWidth={1.8} />

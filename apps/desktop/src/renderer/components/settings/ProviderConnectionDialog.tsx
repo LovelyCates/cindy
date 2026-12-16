@@ -65,6 +65,7 @@ import {
 import { localProviderSetup, useProviderSetupSource } from './providerSetupSource';
 import type { CodexImageGenerationRestartPolicy } from '@/../shared/customProviderUpdate';
 import { uniqueCustomProviderId } from '@/lib/customProviderId';
+import { filterIntranetPresets, filterIntranetProviderViews, intranetProviderUrlsRejection, isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { modelsAfterProviderEndpointEdit } from '@/lib/customProviderEndpointEdit';
 import {
   areProviderRequestUrlsAllowed,
@@ -582,7 +583,7 @@ export function ProviderConnectionDialog({
   } : {});
   const [runtimeFill, setRuntimeFill] = useState<RuntimeFillDialogState | null>(null);
   const picker = childLayer?.kind === 'model-picker' ? childLayer.value : null;
-  const providerChoices = useMemo(() => providerSearchChoices(providers, sortPresetsForRegion(withSpeechApiPresets(presets), CURRENT_CINDY_REGION), i18n.language, t('settings.providers.local.title'), t('settings.providers.llamacpp.title'), OFFICIAL_API_PRESETS, !setupSource), [providers, presets, i18n.language, t, setupSource]);
+  const providerChoices = useMemo(() => providerSearchChoices(filterIntranetProviderViews(providers), sortPresetsForRegion(filterIntranetPresets(withSpeechApiPresets(presets)), CURRENT_CINDY_REGION), i18n.language, t('settings.providers.local.title'), t('settings.providers.llamacpp.title'), isRendererIntranetEdition() ? {} : OFFICIAL_API_PRESETS, !setupSource), [providers, presets, i18n.language, t, setupSource]);
   const presetMenuOpen = childLayer?.kind === 'preset-menu';
   const [keyHydrationReady, setKeyHydrationReady] = useState(!editing);
   const [keyHydrationFailed, setKeyHydrationFailed] = useState<Record<DialogAgentKind, boolean>>({
@@ -1478,7 +1479,7 @@ export function ProviderConnectionDialog({
     }
     const { baseUrl, wireProtocol: probeWireProtocol, requestPath: probeRequestPath } = probeRoute;
     if (!areProviderRequestUrlsAllowed(authMode, baseUrl)) {
-      toast.error(t('settings.providers.custom.errors.baseUrlInvalid'));
+      toast.error(intranetProviderUrlsRejection([baseUrl], i18n.language) ?? t('settings.providers.custom.errors.baseUrlInvalid'));
       return;
     }
     const headers: Record<string, string> = {};
@@ -1605,7 +1606,7 @@ export function ProviderConnectionDialog({
     }
     if (!matchesEndpointTemplate(agent, rf) || !areProviderRequestUrlsAllowed(authMode, baseUrl, rf.modelsUrl)) {
       showFetchError();
-      toast.error(t('settings.providers.custom.errors.baseUrlInvalid'));
+      toast.error(intranetProviderUrlsRejection([baseUrl, rf.modelsUrl], i18n.language) ?? t('settings.providers.custom.errors.baseUrlInvalid'));
       return;
     }
     const headers: Record<string, string> = {};
@@ -1934,7 +1935,7 @@ export function ProviderConnectionDialog({
       }
       if (!areProviderRequestUrlsAllowed(authMode, rf.baseUrl, rf.modelsUrl)) {
         setActiveTab(a);
-        reportFieldError(`${a}:baseUrl`, t('settings.providers.custom.errors.baseUrlInvalid'));
+        reportFieldError(`${a}:baseUrl`, intranetProviderUrlsRejection([rf.baseUrl, rf.modelsUrl], i18n.language) ?? t('settings.providers.custom.errors.baseUrlInvalid'));
         return;
       }
       if (!matchesEndpointTemplate(a, rf)) {

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import { alignMxgraphWithGate } from '@/lib/hiddenAnimationGate';
 import { createLogger } from '@/lib/logger';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 
 import viewerUrl from '@/vendor/drawio/viewer-static.min.js?url';
 import { UnrenderablePlaceholder } from './UnrenderablePlaceholder';
@@ -59,7 +60,15 @@ type RenderState =
   | { kind: 'rendered' }
   | { kind: 'error'; message: string };
 
-export function DrawioPreview({ workdir, relPath, xmlContent, size, mtimeMs }: DrawioPreviewProps) {
+export function DrawioPreview(props: DrawioPreviewProps) {
+  if (isRendererIntranetEdition()) {
+    const { workdir, relPath, size, mtimeMs } = props;
+    return <UnrenderablePlaceholder workdir={workdir} relPath={relPath} size={size} mtimeMs={mtimeMs} />;
+  }
+  return <DrawioViewer {...props} />;
+}
+
+function DrawioViewer({ workdir, relPath, xmlContent, size, mtimeMs }: DrawioPreviewProps) {
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<RenderState>({ kind: 'loading' });

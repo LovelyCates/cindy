@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -73,7 +74,26 @@ function AccountMenuAvatar({ account }: { account: DesktopSavedAccount }) {
   );
 }
 
-export function UserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSectionProps) {
+export function UserInfoSection(props: UserInfoSectionProps) {
+  return isRendererIntranetEdition() ? <LocalSettingsEntry isCollapsed={props.isCollapsed} /> : <CloudUserInfoSection {...props} />;
+}
+
+function LocalSettingsEntry({ isCollapsed }: Pick<UserInfoSectionProps, 'isCollapsed'>) {
+  const navigate = useNavigate();
+  const { t } = useTranslation();
+  const label = t('sidebar.user.menuSettings');
+  return (
+    <div className="mt-auto px-3 pb-3 pt-2">
+      <button type="button" aria-label={label} title={label} onClick={() => navigate('/settings')}
+        className="flex w-full items-center justify-center gap-2 rounded-md px-2 py-2 hover:bg-[var(--surface-hover-soft)]">
+        <Settings className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {!isCollapsed && label}
+      </button>
+    </div>
+  );
+}
+
+function CloudUserInfoSection({ isCollapsed, onOpenUpdateNotice }: UserInfoSectionProps) {
   const { user, mode, dataOwnerId, isCanary, listAccounts, syncAccounts, switchAccount } =
     useAuth();
   const confirmDialog = useOptionalConfirmDialog();

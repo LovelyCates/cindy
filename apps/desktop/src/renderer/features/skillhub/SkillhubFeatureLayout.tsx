@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useEffect, useMemo, useRef } from 'react';
 import { Outlet, useMatch } from 'react-router-dom';
 import { skillhubCatalogKey } from '../../../shared/skillhubCatalog';
@@ -27,7 +28,7 @@ export function LocalSkillhubStoreSync() {
 
 export function useSkillhubStoreSync(): void {
   const { dataOwnerId, mode } = useAuth();
-  const cloudSyncEnabled = mode === 'cloud';
+  const cloudSyncEnabled = !isRendererIntranetEdition() && mode === 'cloud';
 
   const { skills, syncResults, bootstrapped } = useSkillhub();
   useSkillSync(skills, cloudSyncEnabled);
@@ -120,7 +121,7 @@ export function SkillhubFeatureLayout() {
 
   return (
     <div className="flex h-full w-full flex-col">
-      {!device || !showingCatalog ? <LocalSkillhubStoreSync /> : null}
+      {isRendererIntranetEdition() || !device || !showingCatalog ? <LocalSkillhubStoreSync /> : null}
       <Outlet />
     </div>
   );

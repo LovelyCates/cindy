@@ -620,7 +620,7 @@ const inflightCategories = new Map<
   Map<SkillhubCatalogScope, Promise<CategoryListState>>
 >();
 
-export function useCategoryList(scope: SkillhubCatalogScope = 'market'): CategoryListState {
+export function useCategoryList(scope: SkillhubCatalogScope = 'market', enabled = true): CategoryListState {
   const target = useSkillhubTarget();
   const api = useSkillhubBrowseApi();
   const owner = getDataOwnerGeneration();
@@ -631,7 +631,7 @@ export function useCategoryList(scope: SkillhubCatalogScope = 'market'): Categor
   });
 
   useEffect(() => {
-    if (target && !target.ready) return;
+    if (!enabled || (target && !target.ready)) return;
     let cancelled = false;
     const ownerInflight =
       inflightCategories.get(owner) ??
@@ -654,7 +654,7 @@ export function useCategoryList(scope: SkillhubCatalogScope = 'market'): Categor
       }
     });
     return () => { cancelled = true; };
-  }, [owner, scope, api, target?.ready]);
+  }, [owner, scope, api, target?.ready, enabled]);
 
   return state.owner === owner && state.scope === scope ? state.value : EMPTY_CATEGORY_STATE;
 }

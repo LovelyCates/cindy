@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useEffect, useId, useRef, useState } from 'react';
 import { FolderOpen, RefreshCw, Trash2, Wrench } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -44,6 +45,10 @@ const CINDY_MAKE_SETTINGS_TABS = ['versions', 'environment'] as const;
 type CindyMakeSettingsTab = (typeof CINDY_MAKE_SETTINGS_TABS)[number];
 
 export function CindyMakeSection() {
+  return isRendererIntranetEdition() ? null : <UpstreamCindyMakeSection />;
+}
+
+function UpstreamCindyMakeSection() {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<CindyMakeSettingsTab>('versions');
   const tabId = useId();

@@ -6,6 +6,7 @@ import cindyPresetAvatar from '@/assets/bot-presets/cindy.png';
 import dashPresetAvatar from '../../../../resources/legacy-teammate-avatars/dash.png';
 import liziPresetAvatar from '../../../../resources/legacy-teammate-avatars/lizi.png';
 import { cn } from '@/lib/utils';
+import { isIntranetAllowedAssetUrl, isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { isManagedBotAvatarUrl, isSingleBotAvatarGrapheme } from '../../../shared/botAvatarValue';
 import {
   BOT_AVATAR_HUES,
@@ -135,8 +136,8 @@ function CatAvatar({ size = 'md', className, liveState, interactive, livePriorit
 function ProfileAvatar({ bot, size = 'md', className, motion }: BotAvatarProps) {
   const emoji = (bot.avatar ?? '').trim();
   const bundledArtwork = BUNDLED_AVATAR_BY_SENTINEL[emoji.toLowerCase()] ?? null;
-  const publicArtwork = [bot.avatarUrl, emoji].find((value) => value?.startsWith('https://')) ?? null;
-  const remoteManaged = !publicArtwork && !bundledArtwork && !!bot.deviceId && isManagedBotAvatarUrl(emoji);
+  const publicArtwork = [bot.avatarUrl, emoji].find((value) => value?.startsWith('https://') && isIntranetAllowedAssetUrl(value)) ?? null;
+  const remoteManaged = !isRendererIntranetEdition() && !publicArtwork && !bundledArtwork && !!bot.deviceId && isManagedBotAvatarUrl(emoji);
   const cacheSource: CompanionAvatarSource | null = publicArtwork ? { avatar: publicArtwork, deviceId: null }
     : remoteManaged ? { avatar: emoji, deviceId: bot.deviceId! } : null;
   const cached = useCachedCompanionAvatar(cacheSource);

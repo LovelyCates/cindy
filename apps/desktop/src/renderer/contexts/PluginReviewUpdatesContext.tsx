@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { PluginReviewUpdate } from '../../shared/pluginContributions';
 import { useWindowShown } from '@/hooks/useWindowVisible';
@@ -20,7 +21,7 @@ export const usePluginReviewUpdates = () => useContext(PluginReviewUpdatesContex
 export function PluginReviewUpdatesProvider({ children }: { children: ReactNode }) {
   const { dataOwnerId, dataOwnerGeneration, user, mode } = useAuth();
   const owner = JSON.stringify([dataOwnerId, dataOwnerGeneration, user?.id, mode]);
-  const contributor = mode === 'cloud' && (user?.membershipKind === 'personal' || user?.membershipKind === 'org');
+  const contributor = !isRendererIntranetEdition() && mode === 'cloud' && (user?.membershipKind === 'personal' || user?.membershipKind === 'org');
   const current = useRef(owner);
   current.current = owner;
   const [snapshot, setSnapshot] = useState<{

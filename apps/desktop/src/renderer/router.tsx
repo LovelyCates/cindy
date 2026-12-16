@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { createHashRouter, Navigate } from 'react-router-dom';
 
 import { MainLayout } from '@/components/layout/MainLayout';
@@ -32,6 +33,8 @@ function LegacyNewTaskRedirect() {
   return <Navigate to={NEW_TASK_ROUTE} state={makeEntryNewMakerRouteState()} replace />;
 }
 
+const intranet = isRendererIntranetEdition();
+
 export const router = createHashRouter([
   {
     path: '/login',
@@ -52,7 +55,8 @@ export const router = createHashRouter([
     children: [
       {
         path: 'add-account',
-        lazy: () => import('@/components/login/AddAccountLoginPage').then(({ AddAccountLoginPage }) => ({ Component: AddAccountLoginPage })),
+        element: intranet ? <Navigate to="/" replace /> : undefined,
+        lazy: intranet ? undefined : () => import('@/components/login/AddAccountLoginPage').then(({ AddAccountLoginPage }) => ({ Component: AddAccountLoginPage })),
         HydrateFallback: EmptyRouteFallback,
       },
       {
@@ -214,7 +218,7 @@ export const router = createHashRouter([
                       },
                       {
                         path: 'market',
-                        children: [
+                        children: intranet ? [{ path: '*', element: <Navigate to="/skillhub/local" replace /> }] : [
                           {
                             index: true,
                             lazy: () =>
@@ -242,14 +246,16 @@ export const router = createHashRouter([
                   },
                   {
                     path: 'cloud-settings',
-                    lazy: () =>
+                    element: intranet ? <Navigate to="/settings" replace /> : undefined,
+                    lazy: intranet ? undefined : () =>
                       import('@/features/cloud-settings/CloudSettingsRoute').then(({ CloudSettingsRoute }) => ({
                         Component: CloudSettingsRoute,
                       })),
                   },
                   {
                     path: 'device-settings',
-                    lazy: () =>
+                    element: intranet ? <Navigate to="/settings" replace /> : undefined,
+                    lazy: intranet ? undefined : () =>
                       import('@/features/cloud-settings/CloudSettingsRoute').then(({ CloudSettingsRoute }) => ({
                         Component: CloudSettingsRoute,
                       })),
