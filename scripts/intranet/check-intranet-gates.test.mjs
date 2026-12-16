@@ -86,9 +86,10 @@ test('stages only approved seeds and writes stable SHA-256 and both audience man
     write(pluginsDir, id + '/ghost.json', JSON.stringify({ id }));
     write(pluginsDir, id + '/assets/example.txt', id);
   }
-  const args = { pluginsDir, destination, include: ['cindy-mermaid', 'cindy-mermaid'] };
+  const args = { pluginsDir, destination };
+  await assert.rejects(stageBuiltinGhosts({ ...args, include: ['cindy-mermaid'] }), /Unapproved/);
   const result = await stageBuiltinGhosts(args);
-  const expected = ['cindy-mermaid', 'dsh-acp', 'opencode-acp'];
+  const expected = ['dsh-acp', 'opencode-acp'];
   assert.deepEqual(result.ids, expected);
   const provisioning = readFileSync(path.join(destination, 'provisioning.json'), 'utf8');
   assert.equal(readFileSync(path.join(destination, 'official/provisioning.json'), 'utf8'), provisioning);

@@ -1,6 +1,6 @@
 import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { assertIntranetTarget } from '@cindy/intranet-edition/split-proxy';
-import { intranetLookup } from '@cindy/intranet-edition/direct';
+import { intranetLookup, rejectIntranetRedirect } from '@cindy/intranet-edition/direct';
 import { Agent as DirectHttpAgent } from 'node:http';
 import { Agent as DirectHttpsAgent } from 'node:https';
 import type { Agent as NodeHttpAgent } from 'node:http';
@@ -662,7 +662,8 @@ const outboundFetch = (async (
         },
       }))
       : dispatcher;
-    return undiciFetch(request.url as never, { ...request.init, dispatcher: requestDispatcher } as never);
+    const response = await undiciFetch(request.url as never, { ...request.init, dispatcher: requestDispatcher } as never);
+    return isIntranetEdition() ? rejectIntranetRedirect(response) : response;
   }
   return followRedirectsThroughProxy(request, dispatcher, signal, beforeDispatch);
 }) as unknown as (
@@ -796,7 +797,8 @@ const outboundUndiciFetch: typeof undiciFetch = async (input, init) => {
     init as Parameters<typeof globalThis.fetch>[1],
   );
   if (request.init.redirect !== 'follow') {
-    return undiciFetch(request.url, { ...request.init, dispatcher } as never);
+    const response = await undiciFetch(request.url, { ...request.init, dispatcher } as never);
+    return isIntranetEdition() ? rejectIntranetRedirect(response) : response;
   }
   return (await followRedirectsThroughProxy(request, dispatcher, signal)) as Awaited<
     ReturnType<typeof undiciFetch>
@@ -829,7 +831,8 @@ function admittedOutboundUndiciFetch(admit: () => void): typeof undiciFetch {
     );
     if (request.init.redirect !== 'follow') {
       admit();
-      return undiciFetch(request.url, { ...request.init, dispatcher: admitted(dispatcher) } as never);
+      const response = await undiciFetch(request.url, { ...request.init, dispatcher: admitted(dispatcher) } as never);
+      return isIntranetEdition() ? rejectIntranetRedirect(response) : response;
     }
     return (await followRedirectsThroughProxy(request, dispatcher, signal, admit, admitted)) as Awaited<
       ReturnType<typeof undiciFetch>

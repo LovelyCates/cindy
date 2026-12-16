@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { appendPiProviderPresets } from './piProviderPresets.js';
 import { expandPresetModels } from './presetModels.js';
 import { projectProviderMediaModels } from './providerMediaModels.js';

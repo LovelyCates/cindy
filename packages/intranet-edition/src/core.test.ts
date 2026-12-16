@@ -189,3 +189,48 @@ test('failed slot freeze leaves the native deny rule active', async () => {
   assert.equal(await f.send('file:///blocked'), true);
   assert.equal(f.binds(), 1);
 });
+
+test('tool config resolves ProgramData once and rejects traversal', () => {
+  const config = (value: string) => buildRoleEnvironment('tool', {}, [], {
+    pRogramDATA: 'C:\\Program Data', PIP_CONFIG_FILE: value,
+  });
+  assert.equal(config('%programDATA%\\Company\\pip.ini').PIP_CONFIG_FILE, 'C:\\Program Data\\Company\\pip.ini');
+  for (const path of ['..\\escape', 'D:\\escape', '%USERPROFILE%', '"quoted"']) {
+    assert.throws(() => config('%ProgramData%\\' + path), /PIP_CONFIG_FILE/);
+  }
+  assert.ok(!generateManagedShellWrapper('win32', 'C:\\Shell\\cmd.exe').content.includes('%*'));
+});
+
+test('direct transport rejects all 3xx and cancels pending bodies', async () => {
+  const { rejectIntranetRedirect } = await import('./direct.ts');
+  for (const status of [300, 304, 307, 399]) {
+    let cancelled = false;
+    await assert.rejects(rejectIntranetRedirect({ status, body: { async cancel() { cancelled = true; } } }), /REDIRECT_DENIED/);
+    assert.equal(cancelled, true);
+  }
+  assert.equal((await rejectIntranetRedirect({ status: 200 })).status, 200);
+});
+
+test('plugin policy checks approved entries, companion code and service CA', async t => {
+  const { createHash } = await import('node:crypto');
+  const { pluginPolicyEnvironment } = await import('./plugin-policy.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'intranet-policy-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const save = (name: string, data: string) => {
+    writeFileSync(join(dir, name), data);
+    return createHash('sha256').update(data).digest('hex');
+  };
+  const entry = join(dir, 'worker.js');
+  const check = () => pluginPolicyEnvironment('demo', dir, entry, dir);
+  assert.throws(check);
+  const files = { 'ghost.json': save('ghost.json', '{"id":"demo"}'), 'worker.js': save('worker.js', 'entry'), 'lib.js': save('lib.js', 'code') };
+  save('plugin-policy.json', JSON.stringify({ version: 1, serviceCaSha256: save('service-ca.pem', 'ca'),
+    plugins: { demo: { entries: ['worker.js'], files } } }));
+  assert.equal(check().NODE_EXTRA_CA_CERTS, join(dir, 'service-ca.pem'));
+  assert.throws(() => pluginPolicyEnvironment('demo', dir, join(dir, 'lib.js'), dir));
+  save('service-ca.pem', 'wrong');
+  assert.throws(check, /DIGEST/);
+  save('service-ca.pem', 'ca');
+  save('lib.js', 'changed');
+  assert.throws(check, /DIGEST/);
+});

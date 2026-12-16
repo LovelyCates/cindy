@@ -44,6 +44,7 @@
     "vitest": "^3.2.4"
   },
   "dependencies": {
+    "@cindy/intranet-edition": "workspace:*",
     "@cindy/model-compat": "workspace:*"
   }
 }

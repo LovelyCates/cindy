@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { copilotModelsUrl, openAiSpecializedModelDefaults } from './modelDiscovery.js';
 import { previousModelGenerations, generationCapabilities } from './modelGeneration.js';
 import { alignModelApiRoute, providerInterfaceModelRoute, hasDeclaredProviderInterface, providerBaseUrlForApi } from './providerInterfaceRoutes.js';

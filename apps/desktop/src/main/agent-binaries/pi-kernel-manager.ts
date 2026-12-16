@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { net } from 'electron';

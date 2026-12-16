@@ -51,6 +51,7 @@ function occurrences(source, pattern, rule, file) {
 }
 
 function networkInventory(file, source) {
+  if (file === 'scripts/intranet/plugins.patch') source = source.replace(/^-.*$/gm, '');
   const targets = [
     ...occurrences(source, httpsLiteral, 'NEW_HTTPS', file).filter(hit => {
       if (hit.match !== 'https://git-lfs.github.com/spec/v1') return true;

@@ -620,7 +620,12 @@ function extraResourcesForTarget(targetPlatform: string, targetArch: string): st
     'resources/THIRD-PARTY-RESTRICTED.txt',
   ];
   if (REMOTE_DAEMON_RESOURCE) base.push(REMOTE_DAEMON_RESOURCE);
-  if (intranet && fs.existsSync(path.join(__dirname, 'resources/builtin-ghosts'))) {
+  if (intranet) {
+    const check = spawnSync(process.execPath, [
+      path.resolve(__dirname, '../../scripts/intranet/verify-seeds.cjs'),
+      path.join(__dirname, 'resources/builtin-ghosts'),
+    ], { stdio: 'inherit' });
+    if (check.error || check.status !== 0) throw check.error ?? new Error('Intranet seed verification failed');
     base.push('resources/builtin-ghosts');
   }
 

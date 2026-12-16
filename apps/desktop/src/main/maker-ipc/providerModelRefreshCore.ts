@@ -1,4 +1,4 @@
-import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '@cindy/intranet-edition/contracts';
 import { storedCustomProviderId, type CustomProviderConfig, type ProviderModelDiscoveryFailure } from '@cindy/model-providers';
 import { isIpcError } from '../../shared/ipc-errors.js';
 import { throwIpcError } from '../utils/ipcValidate.js';

@@ -9,6 +9,7 @@
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true,
+    "rewriteRelativeImportExtensions": true,
     "allowArbitraryExtensions": true,
     "isolatedModules": true,
     "sourceMap": true,

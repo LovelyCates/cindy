@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { isProviderDisabled } from '@cindy/model-providers';
 import type { AuthRegion } from '@cindy/auth-client';
 import { createCredentialsSync, type CredentialsPayload, type CredentialsRotationScope } from '../../../desktop/src/main/model-access/credentialsSync.js';

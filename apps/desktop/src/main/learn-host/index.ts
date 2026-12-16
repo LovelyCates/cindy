@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';

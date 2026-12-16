@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import type { ProviderView } from '@cindy/model-providers';
 
 import { isIpcError } from '../../shared/ipc-errors.js';

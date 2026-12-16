@@ -1,4 +1,4 @@
-import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '@cindy/intranet-edition/contracts';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { homedir } from 'node:os';

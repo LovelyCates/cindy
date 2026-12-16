@@ -1,4 +1,4 @@
-import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../intranet-edition/src/contracts.js';
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '@cindy/intranet-edition/contracts';
 import type { AgentCredentialMode, AuthAdapter, NativeSubscriptionAccount } from '../../interfaces/auth-adapter.js';
 import type { AgentRuntimeConfig } from '../../interfaces/runtime-config.js';
 import { applyPlainTextTerminalEnv } from '../shared/terminal-output.js';

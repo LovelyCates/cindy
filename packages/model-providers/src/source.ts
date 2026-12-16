@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { withClaudeProviderRuntime } from "./piProviderPresets.js";
 
 import { BUNDLED_CATALOG, parseCatalog } from "./catalog.js";

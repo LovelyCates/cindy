@@ -54,6 +54,7 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
+    "@cindy/intranet-edition": "workspace:*",
     "@anthropic-ai/claude-agent-sdk": "0.3.321",
     "@anthropic-ai/sdk": "^0.93.0",
     "@cindy/maker-shared": "workspace:*",

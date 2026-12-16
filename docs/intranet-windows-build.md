@@ -17,7 +17,7 @@
 
 版本来自 tools/claude、tools/codex-package、tools/pi、tools/ripgrep 的 latest.json。保持完整目录与清单。打包前按已签物料清单核对每项摘要，例如使用 PowerShell 的 Get-FileHash -Algorithm SHA256。构建侧校验本地分发和 .version，缺件直接报错。企业取件流程负责从批准镜像补齐，打包阶段无需发行站点或 Git LFS 联网。
 
-三个 workspace manifest 引入 @cindy/intranet-edition 后，由集成人更新并提交根 pnpm-lock.yaml。以更新后的锁文件制作 store，重放使用已冻结的锁。Electron 及其他经审核的生命周期步骤和 native rebuild 需要在无公网、已预热缓存的同一环境执行。
+根 pnpm-lock.yaml 包含内源策略包和八个消费方的链接。以更新后的锁文件制作 store，重放使用已冻结的锁。Electron 及其他经审核的生命周期步骤和 native rebuild 需要在无公网、已预热缓存的同一环境执行。
 
 ~~~powershell
 $env:CINDY_EDITION = 'intranet'
@@ -36,10 +36,18 @@ node scripts/ensure-dev-runtime-assets.mjs
 
 ~~~powershell
 pnpm intranet:stage-plugins --plugins-dir D:/Review/cindy-intranet-plugins
-pnpm intranet:stage-plugins --plugins-dir D:/Review/cindy-intranet-plugins --include cindy-gitlab --include cindy-mermaid
+node scripts/intranet/verify-seeds.cjs apps/desktop/resources/builtin-ghosts
 ~~~
 
-第二条仅在额外插件也完成审核时使用。输出在 apps/desktop/resources/builtin-ghosts。根级 provisioning.json 供检查，official/provisioning.json 供现有 loader 读取。两者均只包含已选插件并标记 audience 为 all。SHA-256 清单覆盖相对路径及内容。比较清单与批准快照并纳入发行签名。Host 使用同一 Desktop 资源目录作为种子输入。不要在打包运行期间更换种子目录。
+第二条按 scripts/intranet/approved-seeds.json 校验全部文件，Forge 也会在装配前强制校验。输出在 apps/desktop/resources/builtin-ghosts。根级 provisioning.json 供检查，official/provisioning.json 供现有 loader 读取。两者均只包含已选插件并标记 audience 为 all。SHA-256 清单覆盖相对路径及内容。比较清单与批准快照并纳入发行签名。Host 使用同一 Desktop 资源目录作为种子输入。不要在打包运行期间更换种子目录。
+
+若从官方插件源码准备物料，在全新独立检出中使用提交 `1d7caa982524a19ed53a3e4249a2ff2ab1ce1350`，检出前设定 `core.autocrlf=false`。在插件仓执行 `git apply ../cindy/scripts/intranet/plugins.patch`，再运行上述两条命令。补丁仅包含发行文件。更新插件时应重新审核所有差异、复测并更新主仓的摘要清单。
+
+### Windows 插件启动策略
+
+在主仓用 PowerShell 7 运行 `node scripts/intranet/plugin-policy-template.cjs | Set-Content -Encoding utf8NoBOM plugin-policy.json` 生成候选清单。管理员复核后，先为插件、外部 CLI 和后代进程落实系统出站策略，再将清单部署到仅管理员可写的 `C:\ProgramData\CindyIntranet`。缺少清单时，内源 Desktop 和 Host 拒绝启动 Node 插件。企业模型服务若使用私有 CA，在该目录放置 service-ca.pem，并在清单顶层设置 serviceCaSha256 为文件的小写十六进制 SHA-256。工具代理证书另由终端配置提供。OpenCode 还需要独立的 opencode-acp.json 与已核验的内源 CLI。
+
+清单只检查登记的入口和文件。它依赖目录权限，不验证企业签名，也无法约束任意原生进程的网络行为。Windows 安装测试前必须验证管理员目录权限、插件进程树隔离、真实模型直连、PTY 和 CLI 内 npm/pip 的代理日志。当前仅 PTY 有工具代理恢复逻辑，CLI 派生命令仍需单独接入受管工具执行服务。
 
 ## 3. 生成并验收 Setup.exe
 
@@ -84,3 +92,35 @@ node --test scripts/intranet/check-intranet-gates.test.mjs
 ~~~
 
 处理冲突后重新运行检查。使用受保护 CI 检出里的扫描脚本与基线，避免候选分支同时修改规则和验收输入。退出码 0 表示本项通过，1 表示有发现，2 表示输入或扫描错误。原始扫描保留公版已知暗雷记录，内源检查核验源码守卫和 Forge Windows updater 接线。网络扫描基于源码和基线差异，不涵盖全部动态调用、原生流量或包内可达性。对已知保留项需逐项查最终打包产物、Session 注册和实机请求，新增发现需复核。通过两渠道构建与内源 Windows 验收后再由集成人签署合并提交。
+
+## 6. Windows 一键取件与打包
+
+在 Windows x64 上安装 PowerShell 7、Git LFS、Visual Studio C++ Build Tools、Windows SDK，以及仓库指定的 Node、pnpm 和 Rust MSVC 工具链。主仓和审核后的插件仓默认放在同一父目录。相对的 `-PluginsDir` 始终以主仓根目录解析，也可传绝对路径。构建会生成种子、原生缓存与打包输出，请使用专用检出目录。
+
+先在受控取件环境还原 LFS 对象。当前分支的 lockfile 已同步，脚本取件使用 `--frozen-lockfile`。若后续换版导致锁文件过期，先由集成方更新锁文件，再从更新后的同一版本取件。
+
+~~~powershell
+git lfs pull
+./scripts/intranet/build-windows-intranet.ps1 -Mode Full -Version 0.0.0 -AllowUnsigned
+~~~
+
+`Full` 先按当前机器的企业代理、CA 和制品源配置安装依赖并预热二进制，再切换为内源模式打包。取件阶段会检查 sqlite-vec LFS 实体，并预热 Agent 二进制、Android platform-tools、Rust crates、Electron headers 和安装器工具。Electron headers 可通过 `ELECTRON_HEADERS_DIST_URL` 指定批准的镜像，NSIS 可使用 `ELECTRON_BUILDER_BINARIES_MIRROR`。本版仅预置 DSH 和 OpenCode。
+
+跨机离线交付使用以下两个命令。先在取件机运行第一条，把同一提交的检出、已物化的依赖树、pnpm store、已验证二进制、插件种子源及 Electron、node-gyp、Cargo 和 electron-builder 缓存移入隔离构建机。保留依赖树和链接的目录布局，使用兼容的路径及同一工具链版本。仅拷贝 pnpm store 会缺少 Electron 可执行体等生命周期产物。然后在构建机运行第二条。FetchOnly 不要求插件目录可用。
+
+~~~powershell
+./scripts/intranet/build-windows-intranet.ps1 -Mode FetchOnly
+./scripts/intranet/build-windows-intranet.ps1 -Mode OfflinePackage -Version 1.2.3 -PluginsDir 'D:/Review/cindy-intranet-plugins' -AllowUnsigned
+~~~
+
+`OfflinePackage` 使用冻结锁和缓存重放，关闭 pnpm 生命周期脚本，校验物料并运行内源门禁。联网边界由构建机的出站规则控制，`Full` 的环境变量切换本身不构成网络隔离。企业生产发行应在出站受限的构建机重放，设置受管的 `CINDY_WIN_SIGN_CMD`，并省略 `-AllowUnsigned`。`-AllowUnsigned` 仅供内测，打包时会显式关闭签名。省略 `-Version` 默认为 `0.0.0` 并输出到 `unversioned` 目录。
+
+成功后从 `apps/desktop/release/intranet-artifact-manifest.json` 读取本次安装包的仓库相对路径、字节数及 SHA-256。安装包和可选的 `build-info.json` 位于 `apps/desktop/release/artifacts/global/<版本或 unversioned>/win32-x64/`。脚本同时核验展开目录的种子清单、sqlite-vec DLL 及 updater 禁入项。收到安装包后按清单复算 SHA-256，并按第 3 节做安装验收。
+
+## 7. GitHub Actions 取件与打包
+
+在 `LovelyCates/cindy` 启用 Actions。GitHub 要求工作流文件已存在于 fork 的默认分支，才会显示手动触发入口。打开 **Actions → Intranet Windows package → Run workflow**，选择 `intranet-dev`，保留 `run_windows_installer` 开启并填写版本。普通 `intranet-dev` push 只跑 Ubuntu 门禁和单测，push 的最新提交消息包含 `[build-win]` 时才启动 Windows 打包。手动关掉安装包选项只运行门禁。
+
+`plugins_repo` 留空时使用上述固定的官方提交并自动应用主仓补丁。填写自有插件仓时跳过补丁，`plugins_ref` 默认 `intranet-dev`。仓库与引用须包含已审核的 `opencode-acp` 和 `dsh-acp`。需要固定本次种子输入时传审核过的提交 SHA。私有插件仓可配置只读的 Actions secret `INTRANET_PLUGINS_READ_TOKEN`。两个仓库检出到工作区下的并列目录，脚本内从主仓读 `../cindy-official-plugins`。
+
+Windows 作业在通过 Ubuntu 门禁后于 `windows-2022` 运行。成功后在该次运行的 **Artifacts** 下载 `cindy-intranet-windows-x64-*`，其中包含本次已校验的 Setup.exe、摘要清单与可选构建信息。托管 runner 有联网取件能力，生成的是无商业签名的内测包。企业隔离重放与正式签发使用第 6 节流程。

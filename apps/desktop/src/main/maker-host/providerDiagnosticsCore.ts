@@ -1,4 +1,4 @@
-import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '@cindy/intranet-edition/contracts';
 import { runProviderConnectionTest } from './providerProbeCommandsCore.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { channel } from 'node:diagnostics_channel';

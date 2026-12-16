@@ -1,0 +1,112 @@
+name: Intranet Windows package
+
+on:
+  push:
+    branches: [intranet-dev]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Windows build version (0.0.0 for internal testing)
+        type: string
+        default: '0.0.0'
+      run_windows_installer:
+        description: Build the unsigned Windows x64 installer
+        type: boolean
+        default: true
+      plugins_repo:
+        description: Reviewed plugin repository (blank uses pinned upstream with intranet patch)
+        type: string
+        default: ''
+      plugins_ref:
+        description: Reviewed plugin branch, tag, or SHA
+        type: string
+        default: intranet-dev
+
+permissions:
+  contents: read
+
+jobs:
+  intranet-gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: .nvmrc
+      - name: Check endpoints, edition and Node contracts
+        run: |
+          node scripts/check-endpoint-literals.mjs
+          node scripts/intranet/check-intranet-gates.mjs --self-test
+          node scripts/intranet/check-intranet-gates.mjs --edition-verify
+          node --test scripts/intranet/*.test.mjs packages/intranet-edition/src/core.test.ts apps/desktop/src/renderer/lib/intranetEdition.test.ts
+
+  package-windows-intranet:
+    needs: intranet-gates
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_windows_installer) ||
+      (github.event_name == 'push' && contains(github.event.head_commit.message, '[build-win]'))
+    runs-on: windows-2022
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: cindy
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: cindy
+          lfs: true
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the reviewed plugin seeds
+        id: plugins
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ${{ inputs.plugins_repo || 'makecindy/cindy-official-plugins' }}
+          ref: ${{ inputs.plugins_repo && inputs.plugins_ref || '1d7caa982524a19ed53a3e4249a2ff2ab1ce1350' }}
+          token: ${{ secrets.INTRANET_PLUGINS_READ_TOKEN || github.token }}
+          path: cindy-official-plugins
+          lfs: true
+          persist-credentials: false
+      - name: Explain an unavailable plugin checkout
+        if: steps.plugins.outcome == 'failure'
+        run: throw 'Reviewed plugin checkout failed. Check access to the selected plugin revision. Private plugin repositories require INTRANET_PLUGINS_READ_TOKEN with read access.'
+      - name: Apply reviewed intranet plugin patch
+        if: inputs.plugins_repo == ''
+        run: |
+          git -C ../cindy-official-plugins -c core.autocrlf=false checkout-index --force --all
+          if ($LASTEXITCODE) { throw 'Plugin restore failed' }
+          git -C ../cindy-official-plugins -c core.autocrlf=false apply ../cindy/scripts/intranet/plugins.patch
+      - uses: pnpm/action-setup@0977fd99725f1db4007ccb2928dbb4e90d06cc86
+        with:
+          package_json_file: cindy/package.json
+          run_install: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+        with:
+          node-version-file: cindy/.nvmrc
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - name: Build and verify the installer
+        id: package
+        env:
+          BUILD_VERSION: ${{ inputs.version || '0.0.0' }}
+        run: |
+          ./scripts/intranet/build-windows-intranet.ps1 -Mode Full -Version $env:BUILD_VERSION -PluginsDir ../cindy-official-plugins -AllowUnsigned
+          $manifest = Get-Content -Raw apps/desktop/release/intranet-artifact-manifest.json | ConvertFrom-Json
+          "installer=cindy/$($manifest.installer.path)" >> $env:GITHUB_OUTPUT
+          if ($manifest.buildInfo) { "build_info=cindy/$($manifest.buildInfo)" >> $env:GITHUB_OUTPUT }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: cindy-intranet-windows-x64-${{ github.run_id }}-${{ github.run_attempt }}
+          if-no-files-found: error
+          compression-level: 0
+          path: |
+            ${{ steps.package.outputs.installer }}
+            ${{ steps.package.outputs.build_info }}
+            cindy/apps/desktop/release/intranet-artifact-manifest.json

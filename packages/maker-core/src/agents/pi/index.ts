@@ -1,4 +1,4 @@
-import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../intranet-edition/src/contracts.js';
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '@cindy/intranet-edition/contracts';
 import { PROJECT_QUERY_TOOL, runProjectQuery } from '../shared/project-query.js';
 import { commonObservedThinking } from '@cindy/maker-shared/agent-task';
 import { piToolMarkupProjection } from './tool-markup-projection.js';

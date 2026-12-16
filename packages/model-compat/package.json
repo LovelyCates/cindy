@@ -17,6 +17,9 @@
     "lint": "eslint src/"
   },
   "license": "Apache-2.0",
+  "dependencies": {
+    "@cindy/intranet-edition": "workspace:*"
+  },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
     "@types/node": "*",

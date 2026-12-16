@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { net } from 'electron';
 
 import { createLogger } from '../logger.js';

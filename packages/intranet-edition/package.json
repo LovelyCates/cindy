@@ -13,6 +13,7 @@
     "./renderer": "./src/contracts.ts",
     "./split-proxy": "./src/split-proxy.ts",
     "./chromium-guard": "./src/chromium-guard.ts",
+    "./plugin-policy": "./src/plugin-policy.ts",
     "./direct": "./src/direct.ts",
     "./local-bootstrap": "./src/local-bootstrap.ts"
   },

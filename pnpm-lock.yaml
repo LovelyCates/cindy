@@ -83,6 +83,9 @@ importers:
 
   .:
     dependencies:
+      '@cindy/intranet-edition':
+        specifier: workspace:*
+        version: link:packages/intranet-edition
       gray-matter:
         specifier: ^4.0.3
         version: 4.0.3
@@ -190,6 +193,9 @@ importers:
       '@cindy/im':
         specifier: workspace:*
         version: link:../../packages/lizi-im
+      '@cindy/intranet-edition':
+        specifier: workspace:*
+        version: link:../../packages/intranet-edition
       '@cindy/maker-cc-manager':
         specifier: workspace:*
         version: link:../../packages/maker-cc-manager
@@ -762,6 +768,9 @@ importers:
       '@cindy/file-browser-core':
         specifier: workspace:*
         version: link:../../packages/file-browser-core
+      '@cindy/intranet-edition':
+        specifier: workspace:*
+        version: link:../../packages/intranet-edition
       '@cindy/maker-cc-manager':
         specifier: workspace:*
         version: link:../../packages/maker-cc-manager
@@ -1101,6 +1110,9 @@ importers:
       '@cindy/device-link-protocol':
         specifier: workspace:*
         version: link:../device-link-protocol
+      '@cindy/intranet-edition':
+        specifier: workspace:*
+        version: link:../intranet-edition
       bonjour-service:
         specifier: ^1.4.4
         version: 1.4.4
@@ -1356,6 +1368,9 @@ importers:
       '@cindy/device-link-protocol':
         specifier: workspace:*
         version: link:../device-link-protocol
+      '@cindy/intranet-edition':
+        specifier: workspace:*
+        version: link:../intranet-edition
     devDependencies:
       '@types/node':
         specifier: '*'
@@ -1480,6 +1495,8 @@ importers:
       typescript:
         specifier: ^5.7.0
         version: 5.9.3
+
+  packages/intranet-edition: {}
 
   packages/lizi-im:
     dependencies:
@@ -1642,6 +1659,9 @@ importers:
       '@anthropic-ai/sdk':
         specifier: 0.93.0
         version: 0.93.0(zod@4.6.7)
+      '@cindy/intranet-edition':
+        specifier: workspace:*
+        version: link:../intranet-edition
       '@cindy/maker-shared':
         specifier: workspace:*
         version: link:../maker-shared
@@ -1791,6 +1811,10 @@ importers:
         version: 3.2.7(@types/debug@4.1.13)(@types/node@25.9.5)(jiti@2.7.0)(jsdom@29.1.1(@noble/hashes@1.8.0))(lightningcss@1.33.0)(supports-color@8.1.1)(terser@5.51.4)(tsx@4.23.1)(yaml@2.9.0)
 
   packages/model-compat:
+    dependencies:
+      '@cindy/intranet-edition':
+        specifier: workspace:*
+        version: link:../intranet-edition
     devDependencies:
       '@eslint/js':
         specifier: ^9.0.0
@@ -1813,6 +1837,9 @@ importers:
 
   packages/model-providers:
     dependencies:
+      '@cindy/intranet-edition':
+        specifier: workspace:*
+        version: link:../intranet-edition
       '@cindy/model-compat':
         specifier: workspace:*
         version: link:../model-compat

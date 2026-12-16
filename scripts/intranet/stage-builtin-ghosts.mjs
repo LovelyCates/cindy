@@ -6,7 +6,6 @@ import { parseArgs } from 'node:util';
 
 const repo = fileURLToPath(new URL('../../', import.meta.url));
 const required = ['dsh-acp', 'opencode-acp'];
-const optional = new Set(['cindy-gitlab', 'cindy-mermaid']);
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
 
 async function copyReviewedTree(source, destination, relative, hashes) {
@@ -17,6 +16,7 @@ async function copyReviewedTree(source, destination, relative, hashes) {
     const names = (await readdir(source)).sort();
     const folded = new Set();
     for (const name of names) {
+      if (relative === 'official/opencode-acp' && name === 'self-test.mjs') continue;
       const key = name.normalize('NFC').toLowerCase();
       if (folded.has(key) || /[<>:"/|?*]/.test(name) || name.includes(String.fromCharCode(92)) || /[. ]$/.test(name)
           || /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:[.]|$)/i.test(name)) {
@@ -40,8 +40,8 @@ async function copyReviewedTree(source, destination, relative, hashes) {
 }
 
 export async function stageBuiltinGhosts({ pluginsDir, destination, include = [] }) {
-  for (const id of include) if (!optional.has(id)) throw new Error('Unapproved optional plugin: ' + id);
-  const ids = [...new Set([...required, ...include])].sort();
+  if (include.length) throw new Error('Unapproved optional plugin: ' + include[0]);
+  const ids = required;
   const parent = path.dirname(destination);
   await mkdir(parent, { recursive: true });
   const workspace = await mkdtemp(path.join(parent, '.intranet-seeds-'));

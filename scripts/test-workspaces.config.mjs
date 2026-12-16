@@ -540,6 +540,18 @@ export default {
     noCollectableWorkspace('@cindy/gitlab-client', 'packages/gitlab-client'),
     noCollectableWorkspace('@cindy/heartbeat-client', 'packages/heartbeat-client'),
     requiredUnitWorkspace('@cindy/im', 'packages/lizi-im'),
+    {
+      name: '@cindy/intranet-edition',
+      cwd: 'packages/intranet-edition',
+      status: 'required',
+      tiers: {
+        unit: {
+          status: 'required',
+          command: { type: 'packageScript', script: 'test' },
+          include: ['src/**/*.test.ts'],
+        },
+      },
+    },
     requiredUnitWorkspace('@cindy/mcps', 'packages/lizi-mcps'),
     requiredUnitWorkspace('@cindy/maker-cc-manager', 'packages/maker-cc-manager'),
     {

@@ -26,3 +26,9 @@ export const intranetLookup: LookupFunction = (host, options, callback) => {
     else callback(null, usable[0].address, usable[0].family);
   });
 };
+
+export async function rejectIntranetRedirect<T extends { status: number; body?: { cancel(): Promise<unknown> } | null }>(response: T): Promise<T> {
+  if (response.status < 300 || response.status >= 400) return response;
+  await response.body?.cancel().catch(() => undefined);
+  throw new Error('INTRANET_REDIRECT_DENIED');
+}

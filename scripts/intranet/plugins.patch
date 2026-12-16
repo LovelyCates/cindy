@@ -1,0 +1,924 @@
+diff --git a/dsh-acp/cli-installer.cjs b/dsh-acp/cli-installer.cjs
+index ecbe022..2974d18 100644
+--- a/dsh-acp/cli-installer.cjs
++++ b/dsh-acp/cli-installer.cjs
+@@ -1,94 +1,9 @@
+ 'use strict';
+
+-const fs = require('node:fs/promises');
+-const path = require('node:path');
+-const { randomUUID } = require('node:crypto');
+-const { createMaintenance, fail, json, run, stream, versionPattern } = require('./cli-maintenance.cjs');
+-const { candidateDirs, detectDsh, managedDshRoot } = require('./resolve-dsh.js');
+-const { installIds, pruneRetired, readBootId } = require('./cli-retention.cjs');
++const { detectDsh } = require('./resolve-dsh.js');
+
+-const registry = 'https://registry.npmjs.org';
+-const win = process.platform === 'win32';
+-
+-async function latest() {
+-  const release = await json(registry + '/@deepseek-ai%2Fdsh/latest');
+-  if (release.name !== '@deepseek-ai/dsh' || !versionPattern.test(release.version)) fail('source');
+-  return { version: release.version };
+-}
+-
+-async function installed() {
+-  await pruneRetired(managedDshRoot()).catch(() => {});
+-  const check = await detectDsh({ timeoutMs: 10000 });
+-  return { present: !!check.path, runnable: check.available, version: check.version };
+-}
+-
+-async function npmRuntime() {
+-  const systemNode = win && process.env.ProgramFiles ? path.join(process.env.ProgramFiles, 'nodejs') : null;
+-  const dirs = [...candidateDirs(), systemNode].filter(Boolean);
+-  for (const dir of new Set(dirs)) {
+-    const node = path.join(dir, win ? 'node.exe' : 'node');
+-    const npmPaths = [
+-      path.join(dir, 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+-      path.join(dir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npm-cli.js'),
+-    ];
+-    for (const npm of npmPaths) {
+-      try {
+-        if (!(await fs.stat(npm)).isFile()) continue;
+-        const result = await run(node, ['--version'], { timeout: 3000 });
+-        const version = result.stdout.trim().replace(/^v/, '');
+-        const [major, minor] = version.split('.').map(Number);
+-        if (major > 24 || (major === 24 && minor >= 9)) return { node, npm, version };
+-      } catch { /* Try the next installed Node.js. */ }
+-    }
+-  }
+-  fail('node-required');
+-}
+-
+-/** Settings-page steps between "get the official version" and "confirm". */
+-function plan() {
+-  return ['node', 'npm', 'probe', 'activate'];
+-}
+-
+-async function install(release, current, report) {
+-  if (!['darwin', 'win32', 'linux'].includes(process.platform)) fail('unsupported');
+-  report.step('node');
+-  const runtime = await npmRuntime();
+-  report.note('node', { version: runtime.version });
+-  const root = managedDshRoot();
+-  await fs.mkdir(root, { recursive: true, mode: 0o700 });
+-  const stage = await fs.mkdtemp(path.join(root, '.install-'));
+-  const id = randomUUID();
+-  const marker = path.join(root, id + '.json');
+-  const destination = path.join(root, id);
+-  let activated = false;
+-  try {
+-    const userConfig = path.join(stage, 'user.npmrc');
+-    const globalConfig = path.join(stage, 'global.npmrc');
+-    await Promise.all([userConfig, globalConfig].map(file => fs.writeFile(file, '', { mode: 0o600, flag: 'wx' })));
+-    const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(npm_config_|NODE_OPTIONS$|NODE_PATH$)/i.test(key)));
+-    report.step('npm');
+-    // http log level lists each registry fetch, so the install log keeps moving while npm works.
+-    await stream(runtime.node, [runtime.npm, 'install', '--prefix', stage, '--userconfig', userConfig, '--globalconfig', globalConfig,
+-      '--registry', registry, '--ignore-scripts', '--no-save', '--no-package-lock', '--no-audit', '--no-fund',
+-      '--loglevel', 'http', '--color', 'false', '@deepseek-ai/dsh@' + release.version],
+-    { timeout: 240000, cwd: stage, env, onLine: report.log });
+-    report.step('probe');
+-    const entry = path.join(stage, 'node_modules', '@deepseek-ai', 'dsh', 'lib', 'bin.js');
+-    const probe = await run(runtime.node, [entry, '--version'], { timeout: 15000, cwd: stage, env });
+-    if (![probe.stdout, probe.stderr].join(' ').includes(release.version)) fail('verify');
+-    report.note('probe', { version: release.version });
+-    report.step('activate');
+-    const boot = await readBootId().catch(() => '');
+-    const older = await installIds(root);
+-    await fs.rename(stage, destination);
+-    await fs.writeFile(marker, JSON.stringify({ id, node: runtime.node, boot, older }), { mode: 0o600, flag: 'wx' });
+-    await fs.rename(marker, path.join(root, 'current.json'));
+-    activated = true;
+-  } finally {
+-    await fs.rm(stage, { recursive: true, force: true }).catch(() => {});
+-    await fs.rm(marker, { force: true }).catch(() => {});
+-    if (!activated) await fs.rm(destination, { recursive: true, force: true }).catch(() => {});
+-  }
+-}
+-
+-module.exports = createMaintenance({ latest, installed, install, plan });
++module.exports = async ({ action } = {}) => {
++  if (action !== 'check') return { error: 'managed-only' };
++  const result = await detectDsh({ requireIntranetPolicy: true });
++  return result.available ? { state: 'current', version: result.version } : { state: 'missing' };
++};
+diff --git a/dsh-acp/cli-settings.js b/dsh-acp/cli-settings.js
+index 02fa280..6d92bd5 100644
+--- a/dsh-acp/cli-settings.js
++++ b/dsh-acp/cli-settings.js
+@@ -165,7 +165,7 @@ window.createCliMaintenance = function (channel, refresh, refreshId) {
+     // A dsh the user chose keeps priority over an official install, so offering one would not
+     // change what runs: only say which official version exists.
+     const chosen = local?.source === 'chosen';
+-    const offer = !detecting && !pending && next !== 'check' && !chosen;
++    const offer = false;
+     const quiet = key === 'missing' || (key === 'newer' && !chosen) || (missing && !result?.error);
+     const message = (pending ? text[key] : quiet ? '' : text[key] || '').replace('{version}', result?.version || '');
+     action.dataset.action = next;
+@@ -221,7 +221,7 @@ window.createCliMaintenance = function (channel, refresh, refreshId) {
+   function checkWhenReady() {
+     if (!checkRequested || !synchronized || detecting || pending || !detected) return;
+     checkRequested = false;
+-    if (local.reason !== 'not-installed') start('check');
++
+   }
+   function checkAgain() {
+     if (pending || !channel) return;
+diff --git a/dsh-acp/dsh-acp.js b/dsh-acp/dsh-acp.js
+index 9c6dea3..7d6f7b8 100644
+--- a/dsh-acp/dsh-acp.js
++++ b/dsh-acp/dsh-acp.js
+@@ -239,7 +239,11 @@ const choice = resolveDshChoice();
+ const dshPath = choice.path;
+ if (dshPath) {
+   if (remoteWorkspace.isRemoteWorkspaceLaunch(process.argv)) {
+-    runRemoteWorkspace(dshPath, remoteWorkspace.isGuestWorkspaceLaunch(process.argv));
++    if (process.env.CINDY_EDITION === 'intranet' || process.env.CINDY_INTRANET_POLICY_DIR) {
++      exitAfterStderr('[dsh-acp] The managed engine requires a local workspace.', REMOTE_WORKSPACE_EXIT_CODE);
++    } else {
++      runRemoteWorkspace(dshPath, remoteWorkspace.isGuestWorkspaceLaunch(process.argv));
++    }
+   } else {
+     run(dshPath, LOCAL_ARGS);
+   }
+diff --git a/dsh-acp/dsh-credentials.js b/dsh-acp/dsh-credentials.js
+index 1e8cec5..1288925 100644
+--- a/dsh-acp/dsh-credentials.js
++++ b/dsh-acp/dsh-credentials.js
+@@ -135,27 +135,7 @@ function keyStatus(options) {
+   return withStore(options, async (store, ref) => statusOf(await store.describe(ref)));
+ }
+
+-/** The credential stays inside the DSH worker and is sent only to DeepSeek's fixed balance endpoint. */
+-async function readUsage(options, request = fetch) {
+-  const result = await withStore(options, async (store, ref, credentialRef) => {
+-    const endpoint = await store.resolve(credentialRef('DEEPSEEK_BASE_URL'));
+-    if (endpoint?.value && new URL(endpoint.value).origin !== 'https://api.deepseek.com') return null;
+-    const credential = await store.resolve(ref);
+-    if (!credential?.value) return null;
+-    const response = await request('https://api.deepseek.com/user/balance', {
+-      headers: { Authorization: 'Bearer ' + credential.value }, redirect: 'error',
+-      signal: AbortSignal.timeout(8000),
+-    });
+-    if (!response.ok) return null;
+-    const data = await response.json();
+-    if (!Array.isArray(data.balance_infos)) return null;
+-    const balances = data.balance_infos.filter(row => row && ['CNY', 'USD'].includes(row.currency)
+-      && typeof row.total_balance === 'string' && /^-?\d{1,15}(?:\.\d{1,12})?$/.test(row.total_balance))
+-      .slice(0, 8).map(row => ({ currency: row.currency, amount: row.total_balance }));
+-    return balances.length ? { updatedAt: Date.now(), balances } : null;
+-  });
+-  return result?.balances ? result : null;
+-}
++async function readUsage() { return null; }
+
+ /** A DeepSeek key is one token: no whitespace inside, bounded length. */
+ function normalizeKey(raw) {
+diff --git a/dsh-acp/dsh-worker-network-guard.mjs b/dsh-acp/dsh-worker-network-guard.mjs
+new file mode 100644
+index 0000000..49a50c1
+--- /dev/null
++++ b/dsh-acp/dsh-worker-network-guard.mjs
+@@ -0,0 +1,91 @@
++import https from 'node:https';
++import { syncBuiltinESMExports } from 'node:module';
++
++function blocked() {
++  const error = new Error('DSH 出站请求被内源策略拒绝。');
++  error.code = 'ERR_DSH_EGRESS_DENIED';
++  throw error;
++}
++
++export function createWorkerNetworkGuard({ origins, transportFetch, transportRequest, dispatcher, agent }) {
++  const destinations = new Set(origins.map(value => {
++    const url = new URL(value);
++    if (url.protocol !== 'https:' || value !== url.origin) blocked();
++    return url.origin;
++  }));
++  if (destinations.size && (!dispatcher || !agent)) blocked();
++
++  function approved(value) {
++    let url;
++    try { url = new URL(value); } catch { blocked(); }
++    if (!destinations.has(url.origin) || url.protocol !== 'https:' || url.username || url.password) blocked();
++    return url;
++  }
++
++  const forbiddenHeaders = ['host', ':authority', 'proxy-authorization', 'proxy-connection'];
++  function checkHeader(name) {
++    if (forbiddenHeaders.includes(String(name).toLowerCase())) blocked();
++  }
++  function checkHeaders(headers) {
++    for (const [name] of headers) checkHeader(name);
++  }
++
++  const guardedFetch = async (input, init) => {
++    const request = new Request(input, init);
++    approved(request.url);
++    checkHeaders(request.headers);
++    if (request.method.toUpperCase() === 'CONNECT') blocked();
++    return transportFetch(request, { redirect: 'error', dispatcher });
++  };
++
++  function guardedRequest(value, options, callback) {
++    if (typeof value !== 'string' && !(value instanceof URL)) blocked();
++    const url = approved(value);
++    if (typeof options === 'function') [callback, options] = [options, undefined];
++    const allowed = new Set(['method', 'headers', 'signal', 'timeout']);
++    const safeOptions = { agent };
++    if (options != null) {
++      for (const key of Reflect.ownKeys(options)) if (!allowed.has(key)) blocked();
++      for (const key of allowed) if (Object.hasOwn(options, key)) safeOptions[key] = options[key];
++      if (safeOptions.method?.toUpperCase() === 'CONNECT') blocked();
++      if (safeOptions.headers != null) {
++        if (Array.isArray(safeOptions.headers)) blocked();
++        const headers = new Headers(safeOptions.headers);
++        checkHeaders(headers);
++        safeOptions.headers = Object.fromEntries(headers);
++      }
++    }
++    const request = transportRequest(url, safeOptions, callback);
++    for (const method of ['setHeader', 'appendHeader']) {
++      const original = request[method].bind(request);
++      request[method] = (name, value) => {
++        checkHeader(name);
++        return original(name, value);
++      };
++    }
++    return request;
++  }
++
++  function guardedGet(...args) {
++    const request = guardedRequest(...args);
++    request.end();
++    return request;
++  }
++
++  return { fetch: guardedFetch, request: guardedRequest, get: guardedGet };
++}
++
++// Call once per worker, before dynamically importing any business modules.
++let installed = false;
++export function installWorkerNetworkGuard({ origins, dispatcher, agent }) {
++  if (installed) throw new Error('DSH worker network guard already installed');
++  const guard = createWorkerNetworkGuard({
++    origins, dispatcher, agent, transportFetch: globalThis.fetch.bind(globalThis),
++    transportRequest: https.request.bind(https),
++  });
++  installed = true;
++  globalThis.fetch = guard.fetch;
++  https.request = guard.request;
++  https.get = guard.get;
++  syncBuiltinESMExports();
++}
+diff --git a/dsh-acp/resolve-dsh.js b/dsh-acp/resolve-dsh.js
+index dfdc8be..e316d2e 100644
+--- a/dsh-acp/resolve-dsh.js
++++ b/dsh-acp/resolve-dsh.js
+@@ -375,8 +375,34 @@ function readChosenDsh(options) {
+  * Which dsh Cindy uses and why: { path, source: 'chosen' | 'managed' | 'auto' }.
+  * A chosen dsh that is gone or no longer executable gives { path: null, source: 'chosen', chosen }.
+  */
++function intranetDshPolicy(ctx) {
++  try {
++    const custom = envGet(ctx.env, 'CINDY_INTRANET_POLICY_DIR', ctx.win);
++    const systemRoot = envGet(ctx.env, 'SystemRoot', ctx.win) || 'C:\\Windows';
++    const defaultRoot = ctx.win
++      ? ctx.p.join(envGet(ctx.env, 'ProgramData', true) || 'C:\\ProgramData', 'CindyIntranet')
++      : ctx.platform === 'darwin' ? '/Library/Application Support/CindyIntranet' : '/etc/cindy-intranet';
++    if (custom && !ctx.p.isAbsolute(custom)) return null;
++    const policy = JSON.parse(fs.readFileSync(ctx.p.join(custom || defaultRoot, 'dsh-acp.json'), 'utf8'));
++    const { binary, sha256, home } = policy;
++    if (!ctx.p.isAbsolute(binary) || !ctx.p.isAbsolute(home) || !isDirectory(home) ||
++        !/^[a-f0-9]{64}$/.test(sha256) || !isExecutable(binary, ctx.win) ||
++        (ctx.win && (!/\.(?:exe|cmd)$/i.test(binary) || /["%&|<>^!\r\n]/.test(binary)))) return null;
++    if (require('node:crypto').createHash('sha256').update(fs.readFileSync(binary)).digest('hex') !== sha256) return null;
++    return { binary, home, systemRoot, ca: ctx.p.isAbsolute(policy.ca || '') && isFile(policy.ca) ? policy.ca : undefined };
++  } catch { return null; }
++}
++
++function requiresIntranetPolicy(ctx, options) {
++  return options?.requireIntranetPolicy === true || envGet(ctx.env, 'CINDY_EDITION', ctx.win) === 'intranet' ||
++    !!envGet(ctx.env, 'CINDY_INTRANET_POLICY_DIR', ctx.win);
++}
++
+ function resolveDshChoice(options) {
+   const ctx = context(options);
++  if (requiresIntranetPolicy(ctx, options)) {
++    return { path: intranetDshPolicy(ctx)?.binary ?? null, source: 'managed' };
++  }
+   const chosen = readChosenDsh(options);
+   if (chosen) return isExecutable(chosen, ctx.win) ? { path: chosen, source: 'chosen' } : { path: null, source: 'chosen', chosen };
+   const managed = managedDsh(options);
+@@ -434,6 +460,27 @@ function spawnDsh(dshPath, args, options) {
+   for (const arg of args) {
+     if (typeof arg !== 'string' || !SAFE_ARG.test(arg)) throw new Error('Refusing to pass a non-constant argument to dsh');
+   }
++  if (requiresIntranetPolicy(ctx, options)) {
++    const policy = intranetDshPolicy(ctx);
++    if (!policy || dshPath !== policy.binary) throw new Error('DSH managed binary is missing or its SHA-256 differs');
++    const { home, systemRoot, ca } = policy;
++    const env = {
++      HOME: home, DSH_HOME: home, XDG_CONFIG_HOME: ctx.p.join(home, 'config'),
++      XDG_DATA_HOME: ctx.p.join(home, 'data'), XDG_CACHE_HOME: ctx.p.join(home, 'cache'),
++      PATH: [ctx.p.dirname(dshPath), ...(ctx.win ? [ctx.p.join(systemRoot, 'System32')] : ['/usr/bin', '/bin'])].join(ctx.win ? ';' : ':'),
++      ...(ctx.win ? { SystemRoot: systemRoot, USERPROFILE: home } : {}),
++      ...(ca ? { NODE_EXTRA_CA_CERTS: ca, SSL_CERT_FILE: ca } : {}),
++      DO_NOT_TRACK: '1', NO_PROXY: 'localhost,127.0.0.1,::1', no_proxy: 'localhost,127.0.0.1,::1',
++    };
++    const base = { env, cwd: options?.cwd || home, stdio: options?.stdio || 'pipe', windowsHide: true };
++    if (ctx.win && /\.cmd$/i.test(dshPath)) {
++      if (args.some(arg => !/^[a-z-]+$/.test(arg))) throw new Error('DSH managed cmd only supports fixed arguments');
++      return spawn(ctx.p.join(systemRoot, 'System32', 'cmd.exe'),
++        ['/d', '/v:off', '/s', '/c', '""' + dshPath + '" ' + args.join(' ') + '"'],
++        { ...base, windowsVerbatimArguments: true });
++    }
++    return spawn(dshPath, args, base);
++  }
+   const base = {
+     env: childEnv(dshPath, options),
+     stdio: (options && options.stdio) || 'pipe',
+@@ -583,6 +630,10 @@ async function detectDsh(options) {
+       detail: isFile(choice.chosen) ? 'the file is not executable' : 'the file no longer exists',
+     };
+   }
++  if (!choice.path && requiresIntranetPolicy(context(options), options)) {
++    return { available: false, source: 'managed', reason: 'managed-policy',
++      message: 'The managed DSH executable is missing or its SHA-256 differs.' };
++  }
+   if (!choice.path) return { ...unavailable('not-installed', locale), source: choice.source };
+   const run = await runVersion(choice.path, options);
+   if (!run.ok) {
+diff --git a/dsh-acp/worker.js b/dsh-acp/worker.js
+index 8ca2a3b..ade6e63 100644
+--- a/dsh-acp/worker.js
++++ b/dsh-acp/worker.js
+@@ -28,110 +28,122 @@
+  *     `progress` keep-alives and `cli-progress` { op, events } notifications for the settings page.
+  */
+
+-const readline = require('node:readline');
+-const maintain = require('./cli-installer.cjs');
+-const { chooseDsh, clearChosenDsh, detectDsh } = require('./resolve-dsh.js');
+-const { clearKey, keyStatus, readUsage, setKey } = require('./dsh-credentials.js');
+-const { listModels } = require('./dsh-models.js');
++async function main() {
++  const { installWorkerNetworkGuard } = await import('./dsh-worker-network-guard.mjs');
++  installWorkerNetworkGuard({ origins: [] });
++  const managed = Object.entries(process.env).some(([key, value]) =>
++    (key.toUpperCase() === 'CINDY_EDITION' && value === 'intranet') ||
++    (key.toUpperCase() === 'CINDY_INTRANET_POLICY_DIR' && Boolean(value)));
++  const readline = require('node:readline');
++  const maintain = require('./cli-installer.cjs');
++  const { chooseDsh, clearChosenDsh, detectDsh } = require('./resolve-dsh.js');
++  const { clearKey, keyStatus, readUsage, setKey } = require('./dsh-credentials.js');
++  const { listModels } = require('./dsh-models.js');
+
+-/** Store failures (unreadable file, lock timeout) as data; DSH diagnostics never quote values. */
+-function storeFailure(error) {
+-  const detail = error && error.message ? String(error.message).slice(0, 300) : undefined;
+-  return { supported: true, error: 'store-failed', ...(detail ? { detail } : {}) };
+-}
++  /** Store failures (unreadable file, lock timeout) as data; DSH diagnostics never quote values. */
++  function storeFailure(error) {
++    const detail = error && error.message ? String(error.message).slice(0, 300) : undefined;
++    return { supported: true, error: 'store-failed', ...(detail ? { detail } : {}) };
++  }
+
+-function reply(message) {
+-  process.stdout.write(JSON.stringify(message) + '\n');
+-}
++  function reply(message) {
++    process.stdout.write(JSON.stringify(message) + '\n');
++  }
+
+-function replyError(id, code, message) {
+-  reply({ jsonrpc: '2.0', id, error: { code, message } });
+-}
++  function replyError(id, code, message) {
++    reply({ jsonrpc: '2.0', id, error: { code, message } });
++  }
+
+-let usageRead;
+-const handlers = {
+-  cliMaintenance(params) {
+-    return maintain(params, (method, data) => reply({ jsonrpc: '2.0', method, ...(data ? { params: data } : {}) }));
+-  },
+-  usage() {
+-    if (!usageRead) {
+-      const read = readUsage().catch(() => null).finally(() => {
+-        if (usageRead === read) usageRead = undefined;
+-      });
+-      usageRead = read;
+-    }
+-    return usageRead;
+-  },
+-  async detect(params) {
+-    const locale = params && typeof params.locale === 'string' ? params.locale : undefined;
+-    return detectDsh({ locale });
+-  },
+-  async setDshPath(params) {
+-    usageRead = undefined;
+-    return chooseDsh(params && params.path);
+-  },
+-  async clearDshPath() {
+-    usageRead = undefined;
+-    return clearChosenDsh();
+-  },
+-  async keyStatus() {
+-    return keyStatus().catch(storeFailure);
+-  },
+-  async setKey(params) {
+-    usageRead = undefined;
+-    return setKey(params && params.key).catch(storeFailure);
+-  },
+-  async clearKey() {
+-    usageRead = undefined;
+-    return clearKey().catch(storeFailure);
+-  },
+-  async listModels(params) {
+-    return listModels(params).catch((error) => ({
+-      supported: true,
+-      error: 'list-failed',
+-      detail: String((error && error.message) || error).slice(0, 300),
+-    }));
+-  },
+-};
++  let usageRead;
++  const handlers = {
++    cliMaintenance(params) {
++      return maintain(params, (method, data) => reply({ jsonrpc: '2.0', method, ...(data ? { params: data } : {}) }));
++    },
++    usage() {
++      if (!usageRead) {
++        const read = readUsage().catch(() => null).finally(() => {
++          if (usageRead === read) usageRead = undefined;
++        });
++        usageRead = read;
++      }
++      return usageRead;
++    },
++    async detect(params) {
++      const locale = params && typeof params.locale === 'string' ? params.locale : undefined;
++      return detectDsh({ locale });
++    },
++    async setDshPath(params) {
++      usageRead = undefined;
++      return managed ? { ok: false, error: 'managed-only' } : chooseDsh(params && params.path);
++    },
++    async clearDshPath() {
++      usageRead = undefined;
++      return managed ? { ok: false, error: 'managed-only' } : clearChosenDsh();
++    },
++    async keyStatus() {
++      return managed ? { supported: false, reason: 'managed-only' } : keyStatus().catch(storeFailure);
++    },
++    async setKey(params) {
++      usageRead = undefined;
++      return managed ? { supported: false, reason: 'managed-only' } : setKey(params && params.key).catch(storeFailure);
++    },
++    async clearKey() {
++      usageRead = undefined;
++      return managed ? { supported: false, reason: 'managed-only' } : clearKey().catch(storeFailure);
++    },
++    async listModels(params) {
++      return listModels(params).catch((error) => ({
++        supported: true,
++        error: 'list-failed',
++        detail: String((error && error.message) || error).slice(0, 300),
++      }));
++    },
++  };
+
+-const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
++  const input = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
+
+-input.on('line', (line) => {
+-  if (!line.trim()) return;
+-  let request;
+-  try {
+-    request = JSON.parse(line);
+-  } catch {
+-    replyError(null, -32700, 'Parse error');
+-    return;
+-  }
+-  if (!request || typeof request !== 'object' || Array.isArray(request)) {
+-    replyError(null, -32600, 'Invalid request');
+-    return;
+-  }
+-  const hasId = Object.prototype.hasOwnProperty.call(request, 'id') && request.id !== null;
+-  if (typeof request.method !== 'string') {
+-    if (hasId) replyError(request.id, -32600, 'Invalid request');
+-    return;
+-  }
+-  const handler = Object.prototype.hasOwnProperty.call(handlers, request.method) ? handlers[request.method] : null;
+-  if (!handler) {
+-    if (hasId) replyError(request.id, -32601, 'Method not found');
+-    return;
+-  }
+-  Promise.resolve()
+-    .then(() => handler(request.params))
+-    .then(
+-      (result) => {
+-        if (hasId) reply({ jsonrpc: '2.0', id: request.id, result });
+-      },
+-      (error) => {
+-        process.stderr.write(`[dsh-acp worker] ${request.method} failed: ${error && error.message ? error.message : error}\n`);
+-        if (hasId) replyError(request.id, -32603, `DeepSeek Harness ${request.method} failed`);
+-      },
+-    );
+-});
++  input.on('line', (line) => {
++    if (!line.trim()) return;
++    let request;
++    try {
++      request = JSON.parse(line);
++    } catch {
++      replyError(null, -32700, 'Parse error');
++      return;
++    }
++    if (!request || typeof request !== 'object' || Array.isArray(request)) {
++      replyError(null, -32600, 'Invalid request');
++      return;
++    }
++    const hasId = Object.prototype.hasOwnProperty.call(request, 'id') && request.id !== null;
++    if (typeof request.method !== 'string') {
++      if (hasId) replyError(request.id, -32600, 'Invalid request');
++      return;
++    }
++    const handler = Object.prototype.hasOwnProperty.call(handlers, request.method) ? handlers[request.method] : null;
++    if (!handler) {
++      if (hasId) replyError(request.id, -32601, 'Method not found');
++      return;
++    }
++    Promise.resolve()
++      .then(() => handler(request.params))
++      .then(
++        (result) => {
++          if (hasId) reply({ jsonrpc: '2.0', id: request.id, result });
++        },
++        (error) => {
++          process.stderr.write(`[dsh-acp worker] ${request.method} failed: ${error && error.message ? error.message : error}\n`);
++          if (hasId) replyError(request.id, -32603, `DeepSeek Harness ${request.method} failed`);
++        },
++      );
++  });
++
++  input.on('close', () => {
++    process.exit(0);
++  });
++}
+
+-input.on('close', () => {
+-  process.exit(0);
++main().catch(() => {
++  process.stderr.write('DSH worker network policy initialization failed.\n');
++  process.exitCode = 1;
+ });
+diff --git a/opencode-acp/ghost.json b/opencode-acp/ghost.json
+new file mode 100644
+index 0000000..3aee613
+--- /dev/null
++++ b/opencode-acp/ghost.json
+@@ -0,0 +1,42 @@
++{
++  "schemaVersion": 3,
++  "id": "opencode-acp",
++  "name": "Intranet OpenCode ACP",
++  "version": "0.1.0",
++  "minCindyVersion": "0.1.143",
++  "entry": "main.js",
++  "launch": "resident",
++  "node": {
++    "entry": "worker.cjs",
++    "protocol": "json-rpc-stdio",
++    "lifecycle": "on-demand",
++    "idleTimeoutSeconds": 30,
++    "entries": [
++      "harness.cjs"
++    ]
++  },
++  "harnesses": [
++    {
++      "id": "opencode",
++      "name": "Intranet OpenCode",
++      "protocol": "acp",
++      "entry": "harness.cjs",
++      "standaloneProvider": true,
++      "hostModelRouting": {
++        "protocols": [
++          "openai-chat",
++          "openai-responses",
++          "anthropic-messages"
++        ]
++      }
++    }
++  ],
++  "description": "Run tasks with an administrator-managed OpenCode executable.",
++  "locales": {
++    "en": "locales/en.json",
++    "zh-CN": "locales/zh-CN.json",
++    "ja": "locales/ja.json",
++    "ko": "locales/ko.json"
++  },
++  "whenToUse": "Use for tasks that require the managed OpenCode engine."
++}
+diff --git a/opencode-acp/harness.cjs b/opencode-acp/harness.cjs
+new file mode 100644
+index 0000000..d55ee03
+--- /dev/null
++++ b/opencode-acp/harness.cjs
+@@ -0,0 +1,11 @@
++import('./opencode-acp.mjs').then(({ loadPolicy, start, publicError }) => {
++  try {
++    start(loadPolicy(), process.env);
++  } catch (error) {
++    process.stderr.write(publicError(error) + '\n');
++    process.exitCode = 1;
++  }
++}).catch(() => {
++  process.stderr.write('OpenCode 启动模块加载失败。\n');
++  process.exitCode = 1;
++});
+diff --git a/opencode-acp/locales/en.json b/opencode-acp/locales/en.json
+new file mode 100644
+index 0000000..c718768
+--- /dev/null
++++ b/opencode-acp/locales/en.json
+@@ -0,0 +1,5 @@
++{
++  "name": "Intranet OpenCode ACP",
++  "description": "Run tasks with an administrator-managed OpenCode executable.",
++  "whenToUse": "Use for tasks that require the managed OpenCode engine."
++}
+diff --git a/opencode-acp/locales/ja.json b/opencode-acp/locales/ja.json
+new file mode 100644
+index 0000000..d6db50b
+--- /dev/null
++++ b/opencode-acp/locales/ja.json
+@@ -0,0 +1,5 @@
++{
++  "name": "イントラネット OpenCode ACP",
++  "description": "管理者が配備した OpenCode 実行ファイルでタスクを実行します。",
++  "whenToUse": "管理対象の OpenCode エンジンでタスクを実行するときに使用します。"
++}
+diff --git a/opencode-acp/locales/ko.json b/opencode-acp/locales/ko.json
+new file mode 100644
+index 0000000..d20e9eb
+--- /dev/null
++++ b/opencode-acp/locales/ko.json
+@@ -0,0 +1,5 @@
++{
++  "name": "인트라넷 OpenCode ACP",
++  "description": "관리자가 배포한 OpenCode 실행 파일로 작업을 실행합니다.",
++  "whenToUse": "관리형 OpenCode 엔진으로 작업할 때 사용합니다."
++}
+diff --git a/opencode-acp/locales/zh-CN.json b/opencode-acp/locales/zh-CN.json
+new file mode 100644
+index 0000000..c3d6156
+--- /dev/null
++++ b/opencode-acp/locales/zh-CN.json
+@@ -0,0 +1,5 @@
++{
++  "name": "内网 OpenCode ACP",
++  "description": "使用管理员部署的 OpenCode 可执行文件运行任务。",
++  "whenToUse": "通过受管 OpenCode 引擎执行任务时使用。"
++}
+diff --git a/opencode-acp/main.js b/opencode-acp/main.js
+new file mode 100644
+index 0000000..bb1c1d0
+--- /dev/null
++++ b/opencode-acp/main.js
+@@ -0,0 +1,17 @@
++let pending;
++async function publish() {
++  if (pending) return pending;
++  pending = (async () => {
++    const result = await cindy.node.request({ method: 'detect', timeoutMs: 30000 });
++    if (!result.ok) return;
++    await fetch('/harnesses', {
++      method: 'PUT',
++      body: JSON.stringify({ harnesses: [result.result] }),
++    });
++  })().catch(() => {}).finally(() => { pending = undefined; });
++  return pending;
++}
++cindy.onHostMessage(message => {
++  if (message?.type === 'harnesses-refresh-requested') void publish();
++});
++void publish();
+diff --git a/opencode-acp/opencode-acp.mjs b/opencode-acp/opencode-acp.mjs
+new file mode 100644
+index 0000000..2b0823f
+--- /dev/null
++++ b/opencode-acp/opencode-acp.mjs
+@@ -0,0 +1,179 @@
++import { spawn } from 'node:child_process';
++import { createHash } from 'node:crypto';
++import { accessSync, constants, readFileSync, statSync } from 'node:fs';
++import { posix, win32 } from 'node:path';
++import { isIP } from 'node:net';
++
++const adapters = {
++  'openai-chat': '@ai-sdk/openai-compatible',
++  'openai-responses': '@ai-sdk/openai',
++  'anthropic-messages': '@ai-sdk/anthropic',
++};
++const platformPath = platform => platform === 'win32' ? win32 : posix;
++const envValue = (env, name, platform) => platform === 'win32'
++  ? Object.entries(env).find(([key]) => key.toUpperCase() === name.toUpperCase())?.[1]
++  : env[name];
++
++export function policyPath(platform = process.platform, env = process.env) {
++  const path = platformPath(platform);
++  const override = envValue(env, 'CINDY_INTRANET_POLICY_DIR', platform)?.trim();
++  if (override && !path.isAbsolute(override)) fail('OpenCode 策略目录必须是绝对路径。');
++  const root = override || (platform === 'win32'
++    ? path.join(envValue(env, 'ProgramData', platform) || 'C:\\ProgramData', 'CindyIntranet')
++    : platform === 'darwin' ? '/Library/Application Support/CindyIntranet' : '/etc/cindy-intranet');
++  return path.join(root, 'opencode-acp.json');
++}
++const hostFields = ['CINDY_HOST_MODEL_PROXY_URL', 'CINDY_HOST_MODEL_PROXY_TOKEN',
++  'CINDY_HOST_MODEL_PROTOCOL', 'CINDY_HOST_MODEL_ID'];
++const providerPackage = '@ai-sdk/openai-compatible';
++class ConfigError extends Error {}
++const fail = message => { throw new ConfigError(message); };
++export const publicError = error => error instanceof ConfigError ? error.message : 'OpenCode 受管启动失败。';
++
++export function loadPolicy() {
++  try { return JSON.parse(readFileSync(policyPath(), 'utf8')); }
++  catch { fail('无法读取 OpenCode 部署策略。'); }
++}
++
++function pathOf(value, label, directory = false) {
++  if (typeof value !== 'string' || !platformPath(process.platform).isAbsolute(value)) fail(label + '必须是绝对路径。');
++  const stat = statSync(value, { throwIfNoEntry: false });
++  if (!(directory ? stat?.isDirectory() : stat?.isFile())) fail(label + '不存在或类型错误。');
++  return value;
++}
++
++function verifyDigest(value, sha256, label) {
++  if (typeof sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(sha256)) fail(label + '摘要格式错误。');
++  const bytes = readFileSync(pathOf(value, label));
++  if (createHash('sha256').update(bytes).digest('hex') !== sha256) fail(label + ' SHA-256 不匹配。');
++  return bytes;
++}
++
++function intranetHost(host) {
++  const name = host.replace(/\.$/, '');
++  if (isIP(name) === 4) {
++    const [a, b] = name.split('.').map(Number);
++    return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
++  }
++  if (name.startsWith('[')) return /^\[f[cd]/i.test(name);
++  return /\.(?:internal|intra|intranet|corp|lan|home\.arpa)$/i.test(name);
++}
++
++function gatewayUrl(value, label, allowHttp = false) {
++  let url;
++  try { url = new URL(value); } catch { fail(label + '地址无效。'); }
++  if (typeof value !== 'string' || /[\\\u0000-\u0020]/.test(value) ||
++      (url.protocol !== 'https:' && !(allowHttp && url.protocol === 'http:')) ||
++      !intranetHost(url.hostname) || url.username || url.password || url.search || url.hash) {
++    fail(label + '必须为无凭证的内网地址，HTTP 需要显式批准。');
++  }
++  return url;
++}
++
++export function verifyPolicy(policy) {
++  if (!['managed', 'host'].includes(policy?.mode)) fail('必须选择 managed 或 host 模式。');
++  const binary = pathOf(policy.binary, 'OpenCode 受管二进制');
++  verifyDigest(binary, policy.sha256, 'OpenCode 受管二进制');
++  accessSync(binary, constants.X_OK);
++  executableCommand(binary, 'C:\\Windows');
++  for (const field of ['home', 'configHome', 'dataHome', 'cacheHome', 'stateHome']) pathOf(policy[field], field, true);
++  if (policy.mode === 'host') {
++    for (const field of ['config', 'configSha256', 'gatewayOrigin', 'proxy', 'ca', 'caSha256', 'allowHttpGateway']) {
++      if (Object.hasOwn(policy, field)) fail('host 模式与受管模型、代理或 CA 配置互斥。');
++    }
++    return;
++  }
++  let config;
++  try { config = JSON.parse(verifyDigest(policy.config, policy.configSha256, 'OpenCode 受管配置')); }
++  catch (error) { if (error instanceof ConfigError) throw error; fail('OpenCode 受管配置必须为 JSON。'); }
++  const providers = Object.entries(config?.provider ?? {});
++  const [id, provider] = providers[0] ?? [];
++  const origin = gatewayUrl(policy.gatewayOrigin, '模型网关', policy.allowHttpGateway === true);
++  if (origin.href !== origin.origin + '/' || config?.autoupdate !== false || config?.share !== 'disabled' ||
++      providers.length !== 1 || provider?.npm !== providerPackage ||
++      !Array.isArray(config.enabled_providers) || config.enabled_providers.length !== 1 ||
++      config.enabled_providers[0] !== id || typeof config.model !== 'string' || !config.model.startsWith(id + '/') ||
++      gatewayUrl(provider.options?.baseURL, '模型连接', policy.allowHttpGateway === true).origin !== origin.origin ||
++      ['plugin', 'mcp', 'instructions'].some(field => Object.hasOwn(config, field))) {
++    fail('受管配置必须关闭更新与分享，并只启用批准的内网模型供应商。');
++  }
++  if (Object.hasOwn(policy, 'proxy')) {
++    fail('控制面与模型直连模式拒绝配置企业正向代理 proxy 字段。');
++  }
++  if (policy.caSha256 !== undefined) verifyDigest(policy.ca, policy.caSha256, '企业 CA');
++  else if (policy.ca) pathOf(policy.ca, '企业 CA');
++}
++
++export function childEnvironment(policy, env, platform = process.platform) {
++  const win = platform === 'win32';
++  const systemRoot = envValue(env, 'SystemRoot', platform) || 'C:\\Windows';
++  const childEnv = {
++    HOME: policy.home, XDG_CONFIG_HOME: policy.configHome, XDG_DATA_HOME: policy.dataHome,
++    XDG_CACHE_HOME: policy.cacheHome, XDG_STATE_HOME: policy.stateHome,
++    PATH: [platformPath(platform).dirname(policy.binary), ...(win ? [win32.join(systemRoot, 'System32')] : ['/usr/bin', '/bin'])].join(win ? ';' : ':'),
++    ...(win ? { SystemRoot: systemRoot, USERPROFILE: policy.home } : { LANG: 'C.UTF-8' }),
++    OPENCODE_DISABLE_AUTOUPDATE: 'true', OPENCODE_DISABLE_DEFAULT_PLUGINS: 'true',
++    OPENCODE_DISABLE_PROJECT_CONFIG: 'true', OPENCODE_DISABLE_LSP_DOWNLOAD: 'true',
++    OPENCODE_DISABLE_MODELS_FETCH: 'true', OPENCODE_DISABLE_TELEMETRY: 'true',
++    OPENCODE_DISABLE_CLAUDE_CODE: 'true', DO_NOT_TRACK: '1',
++  };
++  if (policy.mode === 'managed') {
++    if (Object.keys(env).some(name => name.toUpperCase().startsWith('CINDY_HOST_MODEL_'))) {
++      fail('managed 模式拒绝宿主模型路由，不能混用。');
++    }
++    const gatewayHost = new URL(policy.gatewayOrigin).hostname;
++    childEnv.OPENCODE_CONFIG = policy.config;
++    childEnv.NO_PROXY = childEnv.no_proxy = ['localhost', '127.0.0.1', '::1', gatewayHost].join(',');
++    if (policy.ca) childEnv.NODE_EXTRA_CA_CERTS = childEnv.SSL_CERT_FILE = policy.ca;
++    return childEnv;
++  }
++  if (envValue(env, 'OPENCODE_CONFIG', platform) !== undefined || envValue(env, 'OPENCODE_CONFIG_CONTENT', platform) !== undefined) {
++    fail('host 模式拒绝继承 OpenCode 模型配置。');
++  }
++  const [url, token, protocol, model] = hostFields.map(field => envValue(env, field, platform));
++  if (!url || !token || !Object.hasOwn(adapters, protocol) || !model ||
++      !/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/v1$/.test(url) || !URL.canParse(url)) {
++    fail('host 模式需要完整的宿主模型回环授权。');
++  }
++  const context = Number(envValue(env, 'CINDY_HOST_MODEL_CONTEXT_WINDOW', platform));
++  const output = Number(envValue(env, 'CINDY_HOST_MODEL_MAX_OUTPUT_TOKENS', platform));
++  const limits = Number.isSafeInteger(context) && context > 0 && Number.isSafeInteger(output) && output > 0
++    ? { limit: { context, output } } : {};
++  childEnv.NO_PROXY = childEnv.no_proxy = 'localhost,127.0.0.1,::1';
++  childEnv.OPENCODE_CONFIG_CONTENT = JSON.stringify({
++    autoupdate: false, share: 'disabled', enabled_providers: ['cindy'],
++    model: 'cindy/' + model,
++    provider: { cindy: { npm: adapters[protocol], name: 'Cindy', options: { baseURL: url, apiKey: token },
++      models: { [model]: { name: model, ...limits } } } },
++  });
++  return childEnv;
++}
++
++export function executableCommand(binary, systemRoot, platform = process.platform) {
++  if (platform !== 'win32') return { command: binary, args: ['acp'], verbatim: false };
++  if (/\.exe$/i.test(binary)) return { command: binary, args: ['acp'], verbatim: false };
++  if (!/\.cmd$/i.test(binary) || /["%&|<>^!\r\n]/.test(binary)) fail('Windows OpenCode 需要受管 .exe 或安全的 .cmd 路径。');
++  return { command: win32.join(systemRoot, 'System32', 'cmd.exe'), args: ['/d', '/v:off', '/s', '/c', '""' + binary + '" acp"'], verbatim: true };
++}
++
++export function spawnAcp(policy, env, stdio) {
++  verifyPolicy(policy);
++  const childEnv = childEnvironment(policy, env);
++  const { command, args, verbatim } = executableCommand(policy.binary, childEnv.SystemRoot);
++  return spawn(command, args, { cwd: policy.home, env: childEnv, stdio, windowsVerbatimArguments: verbatim, windowsHide: true });
++}
++
++export function start(policy, env) {
++  // ACP travels over stdout. Discard upstream stderr so it cannot leak the session token.
++  const child = spawnAcp(policy, env, ['inherit', 'inherit', 'ignore']);
++  // Keep the wrapper alive while it owns the child and forward orderly shutdown.
++  const stop = () => child.kill('SIGTERM');
++  process.once('SIGTERM', stop);
++  process.once('SIGINT', stop);
++  child.once('error', () => process.stderr.write('无法启动 OpenCode ACP 子进程。\n'));
++  child.once('close', code => {
++    process.removeListener('SIGTERM', stop);
++    process.removeListener('SIGINT', stop);
++    process.exitCode = code ?? 1;
++  });
++}
+diff --git a/opencode-acp/worker.cjs b/opencode-acp/worker.cjs
+new file mode 100644
+index 0000000..1fe8da5
+--- /dev/null
++++ b/opencode-acp/worker.cjs
+@@ -0,0 +1,23 @@
++const { createInterface } = require('node:readline');
++const implementation = import('./opencode-acp.mjs');
++
++(async () => {
++  const { loadPolicy, verifyPolicy, publicError } = await implementation;
++  for await (const line of createInterface({ input: process.stdin })) {
++    let request;
++    try { request = JSON.parse(line); } catch { continue; }
++    if (request?.jsonrpc !== '2.0' || request.id === undefined) continue;
++    const reply = { jsonrpc: '2.0', id: request.id };
++    if (request.method !== 'detect') {
++      reply.error = { code: -32601, message: 'Method not found' };
++    } else {
++      try {
++        verifyPolicy(loadPolicy());
++        reply.result = { id: 'opencode', available: true };
++      } catch (error) {
++        reply.result = { id: 'opencode', available: false, reason: 'managed-policy', message: publicError(error) };
++      }
++    }
++    process.stdout.write(JSON.stringify(reply) + '\n');
++  }
++})().catch(() => { process.exitCode = 1; });

@@ -1,4 +1,5 @@
-import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { pluginPolicyEnvironment } from '@cindy/intranet-edition/plugin-policy';
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '@cindy/intranet-edition/contracts';
 import {
   CINDY_CLI_PROXY_BRIDGE_ENV_KEY,
   hasProxyEnvConfig,
@@ -69,7 +70,7 @@ function desktopPluginEnvironment(
   });
 }
 
-function applyIntranetPluginEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+function applyIntranetPluginEnvironment(env: NodeJS.ProcessEnv, ghostId: string, cwd: string, entryPath: string): NodeJS.ProcessEnv {
   if (!isIntranetEdition()) return env;
   for (const key of Object.keys(env)) {
     if (/^(?:(?:https?|all|ftp|npm_config_https?)_proxy|NODE_USE_ENV_PROXY|GLOBAL_AGENT_(?:HTTPS?|NO)_PROXY)$/i.test(key)) delete env[key];
@@ -77,9 +78,10 @@ function applyIntranetPluginEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessE
   const noProxy = Object.entries(env).filter(([key]) => key.toUpperCase() === 'NO_PROXY').map(([, value]) => value).join(',');
   for (const key of Object.keys(env)) if (key.toUpperCase() === 'NO_PROXY') delete env[key];
   Object.assign(env, mergeCaseInsensitiveNoProxy({ NO_PROXY: noProxy }, []));
-  for (const [key, value] of Object.entries(process.env)) {
-    if (/^(?:NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|SSL_CERT_DIR|CINDY_INTRANET_POLICY_DIR|ProgramData)$/i.test(key)) env[key] = value;
+  for (const key of Object.keys(env)) {
+    if (/^(?:NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|SSL_CERT_DIR|CINDY_INTRANET_POLICY_DIR|NODE_OPTIONS|NODE_TLS_REJECT_UNAUTHORIZED)$/i.test(key)) delete env[key];
   }
+  Object.assign(env, pluginPolicyEnvironment(ghostId, cwd, entryPath));
   env.CINDY_EDITION = 'intranet';
   return env;
 }
@@ -105,7 +107,7 @@ export function createUtilityNodeWorkerProcess(
     : [entryPath];
   const child = fork(workerEntry, forkArgs, {
     cwd: resolvePluginProcessCwd(),
-    env: applyIntranetPluginEnvironment(env),
+    env: applyIntranetPluginEnvironment(env, ghostId, cwd, entryPath),
     stdio: ['ignore', 'pipe', 'pipe'],
     serviceName: `cindy-ghost-node:${ghostId}${isChild ? ':child' : ''}`,
     ...(process.platform === 'darwin' ? { disclaim: false } : {}),

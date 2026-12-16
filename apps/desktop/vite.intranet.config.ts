@@ -11,7 +11,7 @@ const emptyCatalog = { schemaVersion: 1, generatedAt: '1970-01-01T00:00:00.000Z'
 
 export default defineConfig(async (env: ForgeConfigEnv): Promise<UserConfig> => {
   const target = env.forgeConfigSelf;
-  const entry = target?.entry?.replaceAll('\', '/');
+  const entry = target?.entry?.replaceAll('\\', '/');
   const base = target?.name === 'main_window' ? renderer
     : target?.name === 'desktop_capture' ? capture
     : entry?.endsWith('/ghostPreload.ts') || entry?.endsWith('/ghostPagePreload.ts') ? ghostPreload

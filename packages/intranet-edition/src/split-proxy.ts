@@ -1,3 +1,4 @@
+import { win32 } from 'node:path';
 import { mergeCaseInsensitiveNoProxy, validateIntranetModelOrServiceUrl } from './contracts.ts';
 import type { IntranetRole, IntranetRoute, IntranetUrlValidationOptions } from './contracts.ts';
 
@@ -42,10 +43,23 @@ function clean(env: Environment): Record<string, string> {
     typeof entry[1] === 'string' && !sensitive.test(entry[0]) && !configFiles.has(entry[0].toUpperCase())));
 }
 
+function toolConfigPath(key: string, value: string, source: Environment): string {
+  if (!/^%ProgramData%[\\/]/i.test(value)) return value;
+  const root = Object.entries(source).find(([name]) => name.toUpperCase() === 'PROGRAMDATA')?.[1];
+  const suffix = value.slice(14);
+  if (!root || !/^[a-z]:[\\/]/i.test(root) || /["%\r\n\0]/.test(root) ||
+      !suffix || /[:"%]/.test(suffix) || /^[\\/]/.test(suffix)) throw new Error('INVALID_TOOL_PATH: ' + key);
+  const file = win32.resolve(root, suffix);
+  const rel = win32.relative(root, file);
+  if (!rel || rel === '..' || rel.startsWith('..\\') || win32.isAbsolute(rel)) throw new Error('INVALID_TOOL_PATH: ' + key);
+  return file;
+}
+
 function toolSettings(source: Environment): Record<string, string> {
   const settings: Record<string, string> = {};
-  for (const [name, raw] of Object.entries(source)) {
+  for (const [name, value] of Object.entries(source)) {
     const key = name.toUpperCase();
+    const raw = value && configFiles.has(key) ? toolConfigPath(key, value, source) : value;
     if (!raw || /[\r\n\0]/.test(raw)) continue;
     if (proxyNames.includes(key)) {
       const target = validateIntranetModelOrServiceUrl(raw);
@@ -95,6 +109,6 @@ export function generateManagedShellWrapper(platform: string, shell: string, set
   for (const [name, value] of Object.entries(env)) {
     lines.push(windows ? 'set "' + name + '=' + quote(value) + '"' : 'export ' + name + '=' + quote(value));
   }
-  lines.push(windows ? '"' + quote(shell) + '" %*' : 'exec ' + quote(shell) + ' "$@"', '');
+  lines.push(windows ? '"' + quote(shell) + '"' : 'exec ' + quote(shell) + ' "$@"', '');
   return { extension: windows ? '.cmd' : '.sh', content: lines.join(windows ? '\r\n' : '\n') };
 }

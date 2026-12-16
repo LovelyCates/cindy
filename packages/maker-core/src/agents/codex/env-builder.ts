@@ -1,4 +1,4 @@
-import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../intranet-edition/src/contracts.js';
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '@cindy/intranet-edition/contracts';
 import path from 'node:path';
 
 import type { AuthAdapter, AuthAdapterOptions } from '../../interfaces/auth-adapter.js';

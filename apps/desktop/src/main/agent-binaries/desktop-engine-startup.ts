@@ -1,4 +1,4 @@
-import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { prepareOptionalPiRuntime, type PiRuntimeRecovery } from './pi-runtime-recovery.js';
 import type { AgentBinaryKind } from './binaryStatus.js';
 import type { PrepareOpts, PrepareResult } from './types.js';
