@@ -259,10 +259,14 @@ export async function ensureBinary(
   const presentAndValid = cfg.dirDist
     ? isValidDirDist(binDirPath, binPath, requiredFiles)
     : isValidBinary(binPath);
-  if (!force && presentAndValid && readInstalledVersion(markerPath) === version) {
+  const intranet = process.env.CINDY_EDITION === 'intranet';
+  if ((!force || intranet) && presentAndValid && readInstalledVersion(markerPath) === version) {
     if (kind === 'codex') ensureCodexPackageLauncher(binDirPath, platformKey);
     log(`${kind} ${platformKey}: already present @ ${version}, skip`);
     return binPath;
+  }
+  if (intranet) {
+    throw new Error('[intranet] Missing or invalid pinned distribution. Prestage ' + version + ' at ' + binDirPath + '; downloads are disabled.');
   }
   if (!presentAndValid && cfg.dirDist && fs.existsSync(binPath)) {
     const missing = missingDirDistFile(binDirPath, requiredFiles);
@@ -358,7 +362,8 @@ function parseArgs(argv) {
 }
 
 async function main() {
-  const { kinds, platform, force, bestEffort } = parseArgs(process.argv.slice(2));
+  const { kinds, platform, force, bestEffort: requestedBestEffort } = parseArgs(process.argv.slice(2));
+  const bestEffort = requestedBestEffort && process.env.CINDY_EDITION !== 'intranet';
   const kindList = kinds
     ? kinds.split(',').map((k) => k.trim()).filter(Boolean)
     : SUPPORTED_BINARY_KINDS;

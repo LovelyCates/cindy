@@ -44,9 +44,14 @@ import {
 } from './src/main/windowsUpdaterPrerequisites';
 
 const _require = createRequire(__filename);
+const intranet = process.env.CINDY_EDITION === 'intranet';
+if (intranet) {
+  process.env.VITE_CINDY_EDITION = 'intranet';
+  process.env.CARGO_NET_OFFLINE = 'true';
+}
 const DESKTOP_PACKAGE_VERSION = (_require('./package.json') as { version: string }).version;
 const CINDY_SOURCE_METADATA_PATH = path.join(__dirname, 'resources', 'cindy-source.json');
-const REMOTE_DAEMON_RELEASE_DIR = process.env.CINDY_REMOTE_DAEMON_RELEASE_DIR?.trim();
+const REMOTE_DAEMON_RELEASE_DIR = !intranet && process.env.CINDY_REMOTE_DAEMON_RELEASE_DIR?.trim();
 const REMOTE_DAEMON_STAGE = REMOTE_DAEMON_RELEASE_DIR
   ? fs.mkdtempSync(path.join(os.tmpdir(), 'cindy-packaged-remote-daemon-'))
   : undefined;
@@ -206,11 +211,27 @@ function copyRuntimeDependencyTrees(deps: readonly string[], destModules: string
   copyRuntimeTrees(deps, destModules, resolvePackageDir);
 }
 
+function requireIntranetSqliteVec(src: string): void {
+  const stat = fs.statSync(src, { throwIfNoEntry: false });
+  if (stat?.isFile() && stat.size >= 1024) {
+    const fd = fs.openSync(src, 'r');
+    try {
+      const prefix = Buffer.alloc(64);
+      fs.readSync(fd, prefix, 0, prefix.length, 0);
+      if (!prefix.toString('utf8').startsWith('version https://git-lfs.github.com/spec/v1')) return;
+    } finally {
+      fs.closeSync(fd);
+    }
+  }
+  throw new Error('[forge:intranet] Prestage a real sqlite-vec binary at ' + src);
+}
+
 function copySqliteVecBinary(buildPath: string, targetPlatform: string, targetArch: string): void {
   const ext =
     targetPlatform === 'win32' ? 'vec0.dll' : targetPlatform === 'linux' ? 'vec0.so' : 'vec0.dylib';
   const platformDir = `${targetPlatform}-${targetArch}`;
   const src = path.join(__dirname, 'native', 'sqlite-vec', platformDir, ext);
+  if (intranet) requireIntranetSqliteVec(src);
   if (!fs.existsSync(src)) {
     console.warn(`[forge:afterCopy] sqlite-vec binary not found at ${src}, skipping`);
     return;
@@ -294,7 +315,7 @@ const isDev =
   !process.argv.includes('package');
 const serialCiVite = !isDev && process.platform === 'darwin' && process.env.GITHUB_ACTIONS === 'true' &&
   process.env.CINDY_FORGE_CI_ARTIFACT === '1';
-const usePrebuiltPersonalInterface = isDev && /^[a-f0-9]{64}$/.test(process.env.CINDY_PERSONAL_ASSET_DIGEST ?? '') &&
+const usePrebuiltPersonalInterface = !intranet && isDev && /^[a-f0-9]{64}$/.test(process.env.CINDY_PERSONAL_ASSET_DIGEST ?? '') &&
   !!process.env.CINDY_PERSONAL_GENERATION && !!process.env.CINDY_PERSONAL_MONITOR_DIR;
 const isWin = process.platform === 'win32';
 
@@ -599,8 +620,11 @@ function extraResourcesForTarget(targetPlatform: string, targetArch: string): st
     'resources/THIRD-PARTY-RESTRICTED.txt',
   ];
   if (REMOTE_DAEMON_RESOURCE) base.push(REMOTE_DAEMON_RESOURCE);
+  if (intranet && fs.existsSync(path.join(__dirname, 'resources/builtin-ghosts'))) {
+    base.push('resources/builtin-ghosts');
+  }
 
-  const windowsUpdaterRuntimeResource = windowsUpdaterRuntimeExtraResourceForTarget(
+  const windowsUpdaterRuntimeResource = !intranet && windowsUpdaterRuntimeExtraResourceForTarget(
     targetPlatform,
     targetArch,
   );
@@ -668,7 +692,7 @@ function stageAndroidPlatformTools(targetPlatform: string, targetArch: string): 
   const srcDir = path.join(__dirname, '..', 'android-platform-tools-bin', key);
   const destDir = path.join(__dirname, 'resources', 'tools', 'android-platform-tools', key);
 
-  if (targetPlatform === 'win32') {
+  if (targetPlatform === 'win32' && !intranet) {
     ensureAndroidPlatformToolsBinaries(key);
   }
 
@@ -1718,6 +1742,8 @@ if (isWin) {
   );
 }
 
+const configureVitePackaging = (plugin: VitePlugin) => intranet ? plugin : serializeCiVitePackaging(plugin, serialCiVite);
+
 const config: ForgeConfig = {
   packagerConfig: {
     asar: {
@@ -1849,8 +1875,12 @@ const config: ForgeConfig = {
           arch: targetArch,
         });
       }
+      if (intranet) {
+        const vec = targetPlatform === 'win32' ? 'vec0.dll' : targetPlatform === 'linux' ? 'vec0.so' : 'vec0.dylib';
+        requireIntranetSqliteVec(path.join(__dirname, 'native/sqlite-vec', targetPlatform + '-' + targetArch, vec));
+      }
       stageCindySourceMetadata();
-      if (targetPlatform === 'win32') {
+      if (!intranet && targetPlatform === 'win32') {
         if (targetArch !== 'x64' && targetArch !== 'arm64') {
           throw new Error(
             `[forge] Windows updater app-local Runtime supports x64 and arm64 only; unsupported target arch: ${targetArch}`,
@@ -1957,13 +1987,13 @@ const config: ForgeConfig = {
   },
   makers,
   plugins: [
-    new PersonalNativeLaunchPlugin({}),
-    ...(usePrebuiltPersonalInterface ? [] : [serializeCiVitePackaging(new VitePlugin({
+    ...(intranet ? [] : [new PersonalNativeLaunchPlugin({})]),
+    ...(usePrebuiltPersonalInterface ? [] : [configureVitePackaging(new VitePlugin({
       concurrent: !isDev && !serialCiVite,
       build: [
         {
-          entry: 'src/main/index.ts',
-          config: 'vite.main.config.ts',
+          entry: intranet ? 'src/intranet/index.ts' : 'src/main/index.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.main.config.ts',
           target: 'main',
         },
         {
@@ -2048,7 +2078,7 @@ const config: ForgeConfig = {
         },
         {
           entry: 'src/main/doc-tools/docsOutputWriterUtilityProcess.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
@@ -2063,123 +2093,123 @@ const config: ForgeConfig = {
         },
         {
           entry: 'src/main/worklouder-codex/workLouderCodexHostProcess.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/main/cindy-brain/piSubagentRunnerProcess.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/main/cindy-brain/nodeRuntimeWorkerProcess.desktop.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/main/cindy-brain/forgeScaffoldWorkerProcess.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/main/cindy-brain/ghostSnapshotWorkerProcess.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/preload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/desktopCapturePreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/regionScreenshotPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/regionScreenshotPinPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/regionScreenshotEditorPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/recordingPreviewPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/resourceUsagePreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/quotaTrayPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/cloudLoginWindowPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/remoteDesktopViewerPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/voiceInputOverlayPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/deviceTerminalPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/sidebarWindowPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/browserCommentPreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/browserPopupSwipePreload.ts',
-          config: 'vite.preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/ghostPagePreload.ts',
-          config: 'vite.ghost-preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.ghost-preload.config.ts',
           target: 'preload',
         },
         {
           entry: 'src/preload/ghostPreload.ts',
-          config: 'vite.ghost-preload.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.ghost-preload.config.ts',
           target: 'preload',
         },
       ],
       renderer: [
-        { name: 'desktop_capture', config: 'vite.capture.config.ts' },
+        { name: 'desktop_capture', config: intranet ? 'vite.intranet.config.ts' : 'vite.capture.config.ts' },
         {
           name: 'main_window',
-          config: 'vite.renderer.config.ts',
+          config: intranet ? 'vite.intranet.config.ts' : 'vite.renderer.config.ts',
         },
       ],
-    }), serialCiVite)]),
+    }))]),
     ...(isDev
       ? []
       : [
