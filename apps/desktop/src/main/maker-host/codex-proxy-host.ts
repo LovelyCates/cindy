@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { createInlineImagePreprocessor } from './inlineImagePreprocessor.js';
 import { bindHttpModelRequest, captureModelResponse, takeHttpModelRequest, WebSocketModelUsage } from './model-request-usage.js';
 import { withCopilotForwardHeaders } from './copilot-account-url.js';
@@ -376,7 +377,19 @@ export function extractCodexUpstreamCapacitySignal(
 
 export function createCodexProxyHost(ports: CodexProxyHostPorts) {
 const imagePreprocessor = createInlineImagePreprocessor();
-const { bearerKeyFromHeaders, reportCindyGatewayKeyRejected, createAttachmentRecovery, createRequestSizeController, restrictSubscriptionRequest, withSubscriptionFastRequestPolicy, peekGrokAccessToken, isClaudeSubscriptionProviderId, isXaiSubscriptionProviderId, buildCodexGatewayBaseUrl, CODEX_OAUTH_UPSTREAM, claudeUpstreamEndpoint, isOpenAiSubscriptionProviderId, createXaiProxyAuthInvalidationObserver, resolveDesktopOutboundProxy, outboundFetch, readSilentEncryptedRetrySettings, recordXaiRateLimitSnapshot, CODEX_IMAGE_GENERATION_ACTOR_HEADER, codexCustomProviderRoutesSignature, findCodexAppliedCustomProviderRoute, isCodexCustomProviderNamespacePath, parseCodexCustomProviderPath, relativeProviderRequestPath, setAppliedCustomProviderRoutes } = ports;
+const outboundFetch: typeof ports.outboundFetch = async (input, init, beforeDispatch, onProxyConnectRefused) => {
+  if (!isIntranetEdition()) return ports.outboundFetch(input, init, beforeDispatch, onProxyConnectRefused);
+  const target = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+  const endpoint = validateIntranetModelOrServiceUrl(target);
+  if (!endpoint.ok) throw new Error(endpoint.reason);
+  const response = await ports.outboundFetch(input, { ...init, redirect: 'manual' }, beforeDispatch, onProxyConnectRefused);
+  if (response.status >= 300 && response.status < 400) {
+    await response.body?.cancel();
+    throw new Error('Model redirects are disabled');
+  }
+  return response;
+};
+const { bearerKeyFromHeaders, reportCindyGatewayKeyRejected, createAttachmentRecovery, createRequestSizeController, restrictSubscriptionRequest, withSubscriptionFastRequestPolicy, peekGrokAccessToken, isClaudeSubscriptionProviderId, isXaiSubscriptionProviderId, buildCodexGatewayBaseUrl, CODEX_OAUTH_UPSTREAM, claudeUpstreamEndpoint, isOpenAiSubscriptionProviderId, createXaiProxyAuthInvalidationObserver, resolveDesktopOutboundProxy, readSilentEncryptedRetrySettings, recordXaiRateLimitSnapshot, CODEX_IMAGE_GENERATION_ACTOR_HEADER, codexCustomProviderRoutesSignature, findCodexAppliedCustomProviderRoute, isCodexCustomProviderNamespacePath, parseCodexCustomProviderPath, relativeProviderRequestPath, setAppliedCustomProviderRoutes } = ports;
 
 
 const log = createMakerLogger('codex-proxy');
@@ -1528,6 +1541,7 @@ function createGatewayNativeWebSearchTransform(frozenAuthInjection?: CodexProxyA
         providerOAuthGatewayFallback !== null;
     if (!isGatewaySession) return null;
 
+    if (isIntranetEdition()) return null;
     const existingTools = Array.isArray(body.tools) ? body.tools : [];
     if (existingTools.some((tool) => isPlainObject(tool) && tool.type === 'web_search')) return null;
     return { ...body, tools: [...existingTools, { type: 'web_search' }] };
@@ -2391,7 +2405,7 @@ function createXaiResponsesCompatTransform(pricing: XaiRequestPricing): RequestT
     const canInjectServerTools =
       realModelId !== null && xaiServerSideTools(realModelId).length > 0;
     const willReinjectTools =
-      !isGuardian && canInjectServerTools && !hasCacheOnlySearchProhibition(body);
+      !isIntranetEdition() && !isGuardian && canInjectServerTools && !hasCacheOnlySearchProhibition(body);
 
     const withSanitizedTools = sanitizeXaiTools(current, {
       preserveNoneToolChoice: willReinjectTools,
@@ -4738,6 +4752,7 @@ async function createCodexProxyHandle(
     resolveOutboundProxy: resolveDesktopOutboundProxy,
     retryProvenWebSocketUpgrades: true,
     resolveWebSocketUpstream: ({ url, headers }) => {
+      if (isIntranetEdition()) return null;
       if ((frozenAuthInjection ?? getCodexProxyAuthInjection()) !== 'oauth-bearer') return null;
       if (url && isCodexCustomProviderNamespacePath(url)) return null;
       const threadId = selectedThreadIdFromHeaders(headers);

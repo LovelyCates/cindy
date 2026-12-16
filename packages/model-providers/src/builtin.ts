@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../intranet-edition/src/contracts.js';
 import { appendPiProviderPresets } from './piProviderPresets.js';
 import { expandPresetModels } from './presetModels.js';
 import { projectProviderMediaModels } from './providerMediaModels.js';
@@ -190,7 +191,7 @@ export const BUILTIN_PROVIDERS: Provider[] = [
   XAI_PROVIDER,
   XD_PROVIDER,
   GEMINI_PROVIDER,
-].map((provider) => projectProviderMediaModels(provider, bundledModelRegistry, { addDeclared: true }));
+].filter(() => !isIntranetEdition()).map((provider) => projectProviderMediaModels(provider, bundledModelRegistry, { addDeclared: true }));
 
 export const BUNDLED_CATALOG: Catalog = {
   version: catalogFile.version,

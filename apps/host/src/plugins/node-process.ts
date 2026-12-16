@@ -1,3 +1,4 @@
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../packages/intranet-edition/src/contracts.js';
 import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import type { Duplex } from 'node:stream';
@@ -10,6 +11,21 @@ import {
   GhostNodeRuntimeBroker, type GhostNodeRuntimeBrokerDeps, type ResolvePluginChildExtraEnv,
 } from '../../../desktop/src/main/cindy-brain/nodeRuntimeBroker.js';
 import { toolchainThreadCapEnv } from '../../../desktop/src/main/maker-host/toolchain-thread-cap.js';
+
+function applyIntranetPluginEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (!isIntranetEdition()) return env;
+  for (const key of Object.keys(env)) {
+    if (/^(?:(?:https?|all|ftp|npm_config_https?)_proxy|NODE_USE_ENV_PROXY|GLOBAL_AGENT_(?:HTTPS?|NO)_PROXY)$/i.test(key)) delete env[key];
+  }
+  const noProxy = Object.entries(env).filter(([key]) => key.toUpperCase() === 'NO_PROXY').map(([, value]) => value).join(',');
+  for (const key of Object.keys(env)) if (key.toUpperCase() === 'NO_PROXY') delete env[key];
+  Object.assign(env, mergeCaseInsensitiveNoProxy({ NO_PROXY: noProxy }, []));
+  for (const [key, value] of Object.entries(process.env)) {
+    if (/^(?:NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|SSL_CERT_DIR|CINDY_INTRANET_POLICY_DIR|ProgramData)$/i.test(key)) env[key] = value;
+  }
+  env.CINDY_EDITION = 'intranet';
+  return env;
+}
 
 export function createNodePluginProcessFactory(workerEntry: string, assertNewWork?: () => void) {
   return (
@@ -24,11 +40,11 @@ export function createNodePluginProcessFactory(workerEntry: string, assertNewWor
   ) => {
     assertNewWork?.();
     if (childArgs !== undefined) {
-      const env = pluginNodeEnvironment(ghostId, process.env, inheritEnv);
-      mergeMissingEnv(env, resolveExtraEnv?.(env));
+      const env = pluginNodeEnvironment(ghostId, process.env, inheritEnv && !isIntranetEdition());
+      if (!isIntranetEdition()) mergeMissingEnv(env, resolveExtraEnv?.(env));
       applyHarnessModelEnv(env, overrideEnv);
       const child = spawn(process.execPath, [entryPath, ...childArgs], {
-        cwd: resolvePluginProcessCwd(), env,
+        cwd: resolvePluginProcessCwd(), env: applyIntranetPluginEnvironment(env),
         stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true,
       });
       const events = new EventEmitter();
@@ -50,7 +66,7 @@ export function createNodePluginProcessFactory(workerEntry: string, assertNewWor
       return adaptPluginNodeProcess(native, true);
     }
     const child = spawn(process.execPath, [workerEntry, entryPath], {
-      cwd: resolvePluginProcessCwd(), env: pluginNodeEnvironment(ghostId, process.env, inheritEnv),
+      cwd: resolvePluginProcessCwd(), env: applyIntranetPluginEnvironment(pluginNodeEnvironment(ghostId, process.env, inheritEnv && !isIntranetEdition())),
       stdio: ['ignore', 'pipe', 'pipe', 'overlapped'], windowsHide: true,
     });
     const control = child.stdio[3] as Duplex;

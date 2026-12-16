@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { CINDY_BUILT_IN_SKILL_NAMES } from '../../shared/cindyBuiltInSkills';
@@ -23,7 +24,7 @@ export function builtInSkillsRoot(userDataDir: string): string {
 }
 
 export function sharedBuiltInSkillsRoot(appDataDir: string): string {
-  return path.join(appDataDir, 'Cindy', 'shared-system-skills');
+  return path.join(appDataDir, isIntranetEdition() ? 'CindyIntranet' : 'Cindy', 'shared-system-skills');
 }
 
 export function canonicalBuiltInSkillActivationPath(

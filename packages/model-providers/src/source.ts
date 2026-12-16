@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../intranet-edition/src/contracts.js';
 import { withClaudeProviderRuntime } from "./piProviderPresets.js";
 
 import { BUNDLED_CATALOG, parseCatalog } from "./catalog.js";
@@ -491,6 +492,9 @@ export async function loadCatalogWithSource(
   cfg: CatalogSourceConfig,
   io: CatalogIO,
 ): Promise<CatalogLoadResult> {
+  if (isIntranetEdition()) {
+    return { catalog: { ...BUNDLED_CATALOG, providers: [], presets: [] }, authorityCatalog: null, source: "bundled", capabilityEvidence: "fallback", unverifiedXdMediaKinds: ALL_XD_MEDIA_KINDS };
+  }
   if (cfg.localPath && io.readFile) {
     try {
       const text = await io.readFile(cfg.localPath);

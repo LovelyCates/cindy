@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../intranet-edition/src/contracts.js';
 import { alignModelApiRoute, providerInterfaceModelRoute, providerInterfaceDefaultRoute, providerWireProtocolForApi } from './providerInterfaceRoutes.js';
 import { compatibilityProtocol, selectCompatibilityRoute } from '@cindy/model-compat/protocol';
 import { PI_PROVIDER_PRESET_IDS as existingConnections, sourceProviderForPreset } from './providerPresetIdentity.js';
@@ -33,6 +34,7 @@ export function withClaudeProviderRuntime(preset: ProviderPreset): ProviderPrese
 }
 
 export function appendPiProviderPresets(presets: readonly ProviderPreset[]): ProviderPreset[] {
+  if (isIntranetEdition()) return [];
   const portablePresets = presets.map(withClaudeProviderRuntime);
   const out = portablePresets.map(preset => {
     const sourceId = sourceProviderForPreset(preset.id);

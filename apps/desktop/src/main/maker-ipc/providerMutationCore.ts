@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { randomUUID } from 'node:crypto';
 
 import {
@@ -259,6 +260,13 @@ export function createProviderMutationCore(deps: ProviderMutationDeps, env: Prov
   ): CustomProviderConfig => ({ ...config, runtimes: Object.fromEntries(
     Object.entries(config.runtimes).map(([agent, runtime]) => {
       if (!runtime) return [agent, runtime];
+      if (isIntranetEdition()) {
+        for (const url of [runtime.baseUrl, runtime.modelsUrl, ...runtime.models.map(model => model.route?.baseUrl)]) {
+          if (url === undefined) continue;
+          const allowed = validateIntranetModelOrServiceUrl(url);
+          if (!allowed.ok) throwIpcError('INVALID_PARAMS', allowed.reason);
+        }
+      }
       const prior = previous?.runtimes[agent as AgentKind];
       const context = (r: typeof runtime, auth: typeof config.auth) =>
         JSON.stringify([r.baseUrl, r.modelsUrl, r.wireProtocol, r.requestPath, r.headers,

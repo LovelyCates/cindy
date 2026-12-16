@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import type { ProviderView } from '@cindy/model-providers';
 
 import { isIpcError } from '../../shared/ipc-errors.js';
@@ -512,7 +513,7 @@ export function configureProviderModelAutoRefresh(
 }
 
 export function startProviderModelBackgroundCatalogChecks(): void {
-  if (!configuredCoordinator) return;
+  if (isIntranetEdition() || !configuredCoordinator) return;
   if (!backgroundCatalogScheduler) {
     const coordinator = configuredCoordinator;
     backgroundCatalogScheduler = createBackgroundCatalogCheckScheduler({
@@ -537,6 +538,7 @@ export async function requestProviderModelAutoRefresh(
   trigger: ProviderModelAutoRefreshTrigger,
   providerIds?: readonly BuiltinRefreshableProviderId[],
 ): Promise<void> {
+  if (isIntranetEdition()) return;
   await configuredCoordinator?.requestAutoRefresh(trigger, providerIds);
 }
 
@@ -546,6 +548,7 @@ export async function refreshProviderModelsManually(
   if (!configuredCoordinator) {
     throw new Error('provider model refresh coordinator is not configured');
   }
+  if (isIntranetEdition()) return;
   await configuredCoordinator.refreshManually(providerId);
 }
 

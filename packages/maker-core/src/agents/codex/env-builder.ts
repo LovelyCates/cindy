@@ -1,3 +1,4 @@
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../intranet-edition/src/contracts.js';
 import path from 'node:path';
 
 import type { AuthAdapter, AuthAdapterOptions } from '../../interfaces/auth-adapter.js';
@@ -54,6 +55,16 @@ export async function buildCodexEnv(
   applyPlainTextTerminalEnv(env);
   env.RUST_LOG = withResponseTimingLogFilter(env.RUST_LOG);
 
+  if (isIntranetEdition()) {
+    for (const key of Object.keys(env)) {
+      if (/^(?:(?:https?|all|ftp|npm_config_https?)_proxy|NODE_USE_ENV_PROXY|GLOBAL_AGENT_(?:HTTPS?|NO)_PROXY)$/i.test(key)) delete env[key];
+    }
+    const noProxy = Object.entries(env).filter(([key]) => key.toUpperCase() === 'NO_PROXY').map(([, value]) => value).join(',');
+    for (const key of Object.keys(env)) if (key.toUpperCase() === 'NO_PROXY') delete env[key];
+    Object.assign(env, mergeCaseInsensitiveNoProxy({ NO_PROXY: noProxy }, []));
+    Object.assign(env, { CODEX_DISABLE_TELEMETRY: '1', DO_NOT_TRACK: '1', OTEL_SDK_DISABLED: 'true' });
+    return env;
+  }
   const existingNoProxy = [env.NO_PROXY, env.no_proxy]
     .filter((v): v is string => typeof v === 'string')
     .flatMap((s) => s.split(','))

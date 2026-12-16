@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../packages/intranet-edition/src/contracts.js';
 import { setCustomProviderKeyReader, setCustomProviderHeaderReader, setOAuthTokenReader, setProviderOAuthTokenReader, setProviderViewsReader } from '../../../desktop/src/main/maker-host/provider-route.js';
 import { createXaiProviderTokenReader } from '../../../desktop/src/main/maker-host/xaiProviderToken.js';
 import { isXaiSubscriptionProviderId } from '../../../desktop/src/main/maker-host/subscription-account-kind.js';
@@ -286,6 +287,10 @@ export function createHostProviderConfig(options: { profileDir: string; ownerId:
           catch (error) { if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null; throw error; } },
         fetchText: async (url, timeoutMs) => {
           check();
+          if (isIntranetEdition()) {
+            const endpoint = validateIntranetModelOrServiceUrl(url);
+            if (!endpoint.ok) throw new Error(endpoint.reason);
+          }
           const response = await hostOutbound.outboundFetch(url, { headers: { 'cache-control': 'no-cache' },
             redirect: 'error', signal: AbortSignal.timeout(timeoutMs) });
           if (!response.ok) throw new Error(`Catalog HTTP ${response.status}`);

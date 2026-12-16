@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { net } from 'electron';
 
 import { createLogger } from '../logger.js';
@@ -129,6 +130,7 @@ export async function fetchCodexWebUsageSnapshot(
     timeoutMs?: number;
   },
 ): Promise<RateLimitSnapshot | null> {
+  if (isIntranetEdition()) return null;
   const controller = new AbortController();
   const timeout = setTimeout(
     () => controller.abort(),

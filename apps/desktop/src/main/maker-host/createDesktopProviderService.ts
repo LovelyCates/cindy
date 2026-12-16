@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { listEvaluationModels } from '../cindy-evaluate/models.js';
 import { createXaiProviderTokenReader } from './xaiProviderToken.js';
 import { createCatalogCache } from './catalogCache.js';
@@ -401,18 +402,20 @@ export function ensureActiveCatalogLoaded(): Promise<Catalog> {
           if (discovered !== null) setDiscoveredCodexModels(discovered);
         } catch {
         }
-        if (readPool('anthropic')) {
+        if (!isIntranetEdition() && readPool('anthropic')) {
           await refreshSubscriptionPool('anthropic').catch((err: unknown) => {
             log.warn('Claude subscription pool warm-up skipped during catalog load', { error: String(err) });
           });
         }
-        if (isNativeProviderAuthBound('anthropic') || hasConnectedSubscriptionPool('anthropic')) {
+        if (!isIntranetEdition() && (isNativeProviderAuthBound('anthropic') || hasConnectedSubscriptionPool('anthropic'))) {
           await readClaudeCliLoginStatus();
           await loadAnthropicModelsFromDiskCache();
         }
-        await loadXaiModelsFromDiskCache();
-        void refreshXaiModelsFromHttp();
-        void refreshOpenAiMediaModels();
+        if (!isIntranetEdition()) {
+          await loadXaiModelsFromDiskCache();
+          void refreshXaiModelsFromHttp();
+          void refreshOpenAiMediaModels();
+        }
         activeLoaded = true;
         return catalog;
       })
@@ -429,6 +432,7 @@ export function reloadActiveCatalogForEndpointChange(): Promise<Catalog> {
   }
 
   syncLocalCatalogOverridesIntoActiveCatalog();
+  if (isIntranetEdition()) return Promise.resolve(getActiveCatalog());
   void refreshOpenAiMediaModels();
 
   const source = buildSource();
@@ -488,7 +492,8 @@ export function reloadActiveCatalogForEndpointChange(): Promise<Catalog> {
 }
 
 export async function refreshActiveCatalogFromSourceWithChange(): Promise<ActiveCatalogRefreshResult> {
-  await ensureActiveCatalogLoaded();
+  const catalog = await ensureActiveCatalogLoaded();
+  if (isIntranetEdition()) return { catalog, changed: false };
   const baseSourceConfig = buildSource();
   if (baseSourceConfig.disableFetch && !baseSourceConfig.localPath) {
     throwIpcError(
@@ -846,6 +851,7 @@ function subscriptionProvidersOfKind(kind: 'openai' | 'anthropic'): string[] {
 let poolRefreshOwner = '';
 const poolRefreshes = new Map<string, { flight?: Promise<void>; retryAt: number; failures: number }>();
 function refreshProviderPool(providerId: string, wait: boolean): Promise<void> {
+  if (isIntranetEdition()) return Promise.resolve();
   const owner = activeOwnerScopeKey();
   if (poolRefreshOwner !== owner) {
     poolRefreshOwner = owner;
@@ -911,7 +917,7 @@ export function getDesktopProviderService(options: { allowSideEffects?: boolean 
   const authState = getAuthState();
   const ownerId = getActiveAppSession().dataOwnerId;
   if (
-    options.allowSideEffects !== false &&
+    !isIntranetEdition() && options.allowSideEffects !== false &&
     authState.mode === 'cloud' &&
     ownerId &&
     authState.user?.id === ownerId &&
@@ -984,7 +990,7 @@ export function getDesktopProviderService(options: { allowSideEffects?: boolean 
     connection: {
       xd: () => getAppCapabilities().canUseCindyGateway && readClaudeApiKey() != null,
       anthropic: async ({ allowSideEffects, waitForDiscovery, snapshotOnly, includeBoundAccounts, pickerPoolsReady }) => {
-        if (readPool('anthropic')) {
+        if (!isIntranetEdition() && readPool('anthropic')) {
           if (!snapshotOnly && !pickerPoolsReady) {
             await refreshProviderPools(subscriptionProvidersOfKind('anthropic'), { allowSideEffects, waitForDiscovery });
           }

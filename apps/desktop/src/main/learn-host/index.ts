@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -223,8 +224,8 @@ export function startLearnHost(deps: StartLearnHostDeps): LearnController {
     resolveInstalledSkillDir,
     resolveInstalledSkillDirs: (name) => [
       resolveInstalledSkillDir(name),
-      path.join(os.homedir(), '.claude', 'skills', name),
-      path.join(os.homedir(), '.codex', 'skills', name),
+      ...(!isIntranetEdition() ? [path.join(os.homedir(), '.claude', 'skills', name),
+        path.join(os.homedir(), '.codex', 'skills', name)] : []),
     ],
     dirExists: async (dir) => {
       try {
@@ -258,7 +259,7 @@ export function startLearnHost(deps: StartLearnHostDeps): LearnController {
       );
       emitSessionCreated(sessionId);
     },
-    ...(deps.fetchHubSkill ? { fetchHubSkill: deps.fetchHubSkill } : {}),
+    ...(!isIntranetEdition() && deps.fetchHubSkill ? { fetchHubSkill: deps.fetchHubSkill } : {}),
     logger,
   });
 

@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { net } from 'electron';
@@ -72,7 +73,10 @@ export class PiKernelManager extends PiKernelManagerCore {
       root: desktopDeps.root,
       current: desktopDeps.current,
       activate: desktopDeps.activate,
-      lookup: async (source, signal) => desktopDeps.lookup(source, signal) as Promise<PiKernelReleaseCore>,
+      lookup: async (source, signal) => {
+        if (isIntranetEdition()) throw piBinaryUpdateError(new Error('Pi manifests are managed offline'), 'release-lookup');
+        return desktopDeps.lookup(source, signal) as Promise<PiKernelReleaseCore>;
+      },
       probe: desktopDeps.probe,
       install: (root, release, signal, onPhase, onDownloadProgress) => desktopDeps.install(
         root, release as PiBinaryRelease, undefined, process.platform, signal, onPhase,
