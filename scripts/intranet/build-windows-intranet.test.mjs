@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { artifactRelDir, parsePackageArgs } from '../../apps/desktop/scripts/ci/package-lib.mjs';
 
@@ -28,6 +31,24 @@ test('connected fetch clears the fail-closed setting before touching pnpm and pi
   assert.doesNotMatch(fetchPhase, /\$env:CINDY_EDITION\s*=\s*'intranet'/);
   assertInOrder(driver, "if ($Mode -ne 'OfflinePackage') { Invoke-Fetch }", "if ($Mode -ne 'FetchOnly') { Invoke-OfflinePackage }",
     'Pop-Location', '[Environment]::SetEnvironmentVariable($name, $originalEnvironment[$name])');
+});
+
+test('offline Electron check resolves hoisted and desktop-local packages without executing their installers', t => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), 'electron workspace ')));
+  t.after(() => rmSync(cwd, { recursive: true, force: true }));
+  const desktop = join(cwd, 'apps', 'desktop');
+  mkdirSync(desktop, { recursive: true });
+  const expression = packagePhase.match(/\$electronManifest = & node -p "([^"]+)"/)[1];
+  for (const base of [cwd, desktop]) {
+    const dir = join(base, 'node_modules', 'electron');
+    mkdirSync(dir, { recursive: true });
+    const manifest = join(dir, 'package.json');
+    writeFileSync(manifest, '{}');
+    writeFileSync(join(dir, 'index.js'), 'throw Error("unexpected Electron runtime load")');
+    assert.equal(execFileSync(process.execPath, ['-p', expression], { cwd, encoding: 'utf8' }).trim(), manifest);
+  }
+  assertInOrder(packagePhase, '$electronManifest =', 'if ($LASTEXITCODE -ne 0 -or !$electronManifest)',
+    "Assert-PeFile (Join-Path (Split-Path -Parent $electronManifest) 'dist/electron.exe') 10KB");
 });
 
 test('offline replay enables edition guards and validates inputs before staging and packaging', () => {

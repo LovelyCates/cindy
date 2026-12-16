@@ -164,7 +164,9 @@ function Invoke-OfflinePackage {
         Invoke-Checked pnpm @('install', '--offline', '--frozen-lockfile', '--ignore-scripts')
     }
     Assert-PeFile $sqlite 10KB
-    Assert-PeFile 'apps/desktop/node_modules/electron/dist/electron.exe' 10KB
+    $electronManifest = & node -p "require('node:module').createRequire(require('node:path').resolve('apps/desktop/package.json')).resolve('electron/package.json')"
+    if ($LASTEXITCODE -ne 0 -or !$electronManifest) { throw 'Cannot resolve the Desktop Electron package.' }
+    Assert-PeFile (Join-Path (Split-Path -Parent $electronManifest) 'dist/electron.exe') 10KB
     Invoke-Checked node @('scripts/ensure-agent-binaries.mjs', '--platform=win32-x64')
     Invoke-Checked node @('scripts/ensure-dev-runtime-assets.mjs')
     $checkAndroid = @'
