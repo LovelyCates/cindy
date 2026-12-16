@@ -1,8 +1,9 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 const DOH_TIMEOUT_MS = 2_000;
 const SYSTEM_LOOKUP_TIMEOUT_MS = 3_000;
 const MAX_DOH_BODY_BYTES = 16 * 1024;
 
-const FETCH_DOH_ENDPOINTS: ReadonlyArray<{ url: (host: string) => string; headers?: Record<string, string> }> = [
+const FETCH_DOH_ENDPOINTS: ReadonlyArray<{ url: (host: string) => string; headers?: Record<string, string> }> = isIntranetEdition() ? [] : [
   { url: (host) => `https://223.5.5.5/resolve?name=${encodeURIComponent(host)}&type=A` },
   {
     url: (host) => `https://1.1.1.1/dns-query?name=${encodeURIComponent(host)}&type=A`,
@@ -87,6 +88,7 @@ export interface FetchDohOptions {
 }
 
 export function resolveHostsViaFetchDoh(host: string, options: FetchDohOptions = {}): Promise<string[]> {
+  if (isIntranetEdition()) return Promise.resolve([]);
   const fetchFn = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchFn !== 'function') return Promise.resolve([]);
   const timeoutMs = options.timeoutMs ?? DOH_TIMEOUT_MS;

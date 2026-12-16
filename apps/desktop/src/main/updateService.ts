@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { holdSleepDecision, isSleepWorkHeld } from './sleepAware.js';
 import { app, BrowserWindow, ipcMain, powerMonitor } from 'electron';
 import path from 'node:path';
@@ -1101,6 +1102,7 @@ let inFlightCheck: Promise<CheckForUpdateResult> | null = null;
 export async function checkForUpdate(
   manifestOverride?: Manifest | null,
 ): Promise<CheckForUpdateResult> {
+  if (isIntranetEdition()) return 'idle';
   if (inFlightCheck) {
     log.info('checkForUpdate() in-flight — reusing existing promise');
     return inFlightCheck;
@@ -2282,6 +2284,7 @@ export function initUpdateService({
   hostClientMode = false,
   getMainWindow,
 }: { hostClientMode?: boolean; getMainWindow?: () => BrowserWindow | null } = {}): void {
+  if (isIntranetEdition()) return;
   if (getMainWindow) getScheduledRelaunchPromptWindow = getMainWindow;
   if (process.platform === 'win32' && app.isPackaged && !isDev() && !isCindyPersonalRuntime()) {
     void syncWindowsVersionAfterUpdate({

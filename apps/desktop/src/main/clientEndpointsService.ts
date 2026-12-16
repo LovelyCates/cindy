@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { getInstanceConfig } from './instance-runtime/config.js';
@@ -5,6 +6,7 @@ import { getInstanceConfig } from './instance-runtime/config.js';
 import { app, clipboard, dialog, ipcMain, net, netLog } from 'electron';
 
 import {
+  CLIENT_ENDPOINT_KEYS,
   getBundledEndpointManifest,
   resolveClientEndpointsStrict,
   classifyEndpointManifestFailure,
@@ -239,6 +241,7 @@ export interface BlockingResolveDeps {
 export async function resolveClientEndpointsBlocking(
   deps: BlockingResolveDeps,
 ): Promise<ClientEndpointMap | null> {
+  if (isIntranetEdition()) return null;
   const timeoutMs = deps.timeoutMs ?? ATTEMPT_TIMEOUT_MS;
   const options = deps.allowHttp ? { allowHttp: true } : undefined;
   const retryDelays = deps.autoRetryDelaysMs ?? AUTO_RETRY_DELAYS_MS;
@@ -653,6 +656,14 @@ function getLogDirSafe(): string | null {
 }
 
 export async function initClientEndpoints(): Promise<boolean> {
+  if (isIntranetEdition()) {
+    resolvedEndpoints = Object.fromEntries(CLIENT_ENDPOINT_KEYS.map(key => [key, ''])) as ClientEndpointMap;
+    resolvedRegion = BUILD_AUTH_REGION;
+    crossRealmOrgLoginEnabled = false;
+    realmManifestBaseUrls = { cn: '', global: '' };
+    realmEndpointCache.set(BUILD_AUTH_REGION, resolvedEndpoints);
+    return true;
+  }
   const versionSnapshot = getCindyVersionEndpointOverride();
   const source: EndpointSource = versionSnapshot
     ? { kind: 'file', filePath: 'Cindy Make' }
@@ -784,6 +795,7 @@ function runtimeEndpoint(endpoints: ClientEndpointMap, key: ClientEndpointKey, r
 }
 
 export function getClientEndpoint(key: ClientEndpointKey): string {
+  if (isIntranetEdition()) return '';
   if (resolvedEndpoints === null) {
     throw new Error(
       `client endpoints not initialized (getClientEndpoint('${key}') called before initClientEndpoints)`,
@@ -857,6 +869,7 @@ export function getClientEndpointForRealm(
 }
 
 export function isCloudInstanceServiceConfigured(): boolean {
+  if (isIntranetEdition()) return false;
   return (['cn', 'global'] as const).some((region) => {
     const loaded = realmEndpointCache.get(region);
     if (loaded) return loaded.cloudInstanceApiBaseUrl !== '';

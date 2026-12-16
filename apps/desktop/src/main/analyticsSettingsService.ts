@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { BrowserWindow, ipcMain } from 'electron';
 
 import { createAnalyticsSettingsWriter } from './analyticsSettingsCore.js';
@@ -45,7 +46,7 @@ function writeOrThrowIpcError(write: () => void, context: string): void {
 }
 
 function isReportingAllowedNow(): boolean {
-  return isAnalyticsAllowed() && !authManager.isLocalMode();
+  return !isIntranetEdition() && isAnalyticsAllowed() && !authManager.isLocalMode();
 }
 
 export function analyticsSettingsPayload(): AnalyticsSettingsPayload {
@@ -175,6 +176,7 @@ export function noteAuthColdStartState(
 }
 
 export function initAnalyticsSettingsService(reporter?: ProductTokens): void {
+  if (isIntranetEdition()) return;
   if (ipcRegistered) {
     log.warn('initAnalyticsSettingsService called twice, ignoring');
     return;

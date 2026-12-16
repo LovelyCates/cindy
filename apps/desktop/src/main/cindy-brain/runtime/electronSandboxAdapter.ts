@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { BrowserWindow, session, webContents, type CustomScheme } from 'electron';
 import fs from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -420,7 +421,7 @@ function registerGhostProtocol(
     let allowed = details.url.startsWith(selfPrefix);
     if (!allowed && isGhostProtocolOwnerActive(owner) && details.resourceType === 'image') {
       try {
-        allowed = new URL(details.url).protocol === 'https:';
+        allowed = !isIntranetEdition() && new URL(details.url).protocol === 'https:';
       } catch {
         allowed = false;
       }

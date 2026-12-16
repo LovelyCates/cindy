@@ -1,3 +1,6 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
+import { assertIntranetTarget } from '@cindy/intranet-edition/split-proxy';
+import { outboundFetch } from '../maker-host/outbound-fetch.desktop.js';
 import { app, net } from 'electron';
 import * as auth from '../authManager.js';
 import { getResolvedMainLocale } from '../i18n.desktop.js';
@@ -44,7 +47,12 @@ const runtime = createContributionsRuntime({
   isServerApiError: (error): error is ServerApiError => error instanceof ServerApiError,
   clientVersion: () => app.getVersion(),
   queryTransport: { auth, locale: getResolvedMainLocale, log: createLogger('plugin-contributions') },
-  outboundFetch: (url, init) => net.fetch(url instanceof URL ? url.href : url, init),
+  outboundFetch: (url, init) => {
+    if (!isIntranetEdition()) return net.fetch(url instanceof URL ? url.href : url, init);
+    const target = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
+    assertIntranetTarget(target);
+    return outboundFetch(url, { ...init, redirect: 'error' });
+  },
   watch({ authChanged, quit }) {
     onAuthStateChange(authChanged);
     onQuit('plugin-contributions', quit, 'sync');

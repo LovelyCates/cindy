@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { hasProxyEnvConfig } from '@cindy/anthropic-compat-proxy';
 
 import {
@@ -42,7 +43,7 @@ export async function startHostSystemProxySettings({
   readSettings?: ReadSystemProxySettings;
   makeHelper?: () => ChromiumProxyHelper;
 } = {}): Promise<void> {
-  if (platform !== 'darwin' && platform !== 'win32') return;
+  if (isIntranetEdition() || (platform !== 'darwin' && platform !== 'win32')) return;
   let helper: ChromiumProxyHelper;
   try {
     helper = chromiumHelper = makeHelper();

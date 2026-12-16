@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import type { DesktopCcPrefs } from '../../shared/imTaskDefaultsCore.js';
 import * as bots from './host';
 import { createBotImTransport, removeWechatCompanionBinding, DINGTALK_CONFIG, WECOM_CONFIG } from './shared/botImTransportFactoryCore.js';
@@ -167,6 +168,7 @@ const WECHAT_CONFIG: ImOrchestratorConfig = {
 };
 
 export function startImOrchestrators(): void {
+  if (isIntranetEdition()) return;
   wechatCompatibilityPolicy.start();
   if (wired) return;
   wired = true;
@@ -512,6 +514,7 @@ export function startImOrchestrators(): void {
 }
 
 async function initializeImConnection(): Promise<void> {
+  if (isIntranetEdition()) return;
   if (isHostClientMode()) {
     await bindingStore.preload(readClientImBindings);
     activateImAccountBoundary();
@@ -761,6 +764,7 @@ export async function backfillImDefaultRoutesAtStartup(): Promise<void> {
 }
 
 export function startImConnection(): void {
+  if (isIntranetEdition()) return;
   if (retiringProfile) return;
   if (connectionLifecycle.isStarted()) {
     log.info('startImConnection: already started, skip');

@@ -1,3 +1,4 @@
+import { INTRANET_CAPABILITIES, isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import {
   getActiveAppSession,
   isAppSessionBoundaryPending,
@@ -18,7 +19,7 @@ export function deriveAppCapabilities(
   mode: AppSessionMode,
   boundaryPending = false,
 ): AppCapabilities {
-  const cloud = mode === 'cloud' && !boundaryPending;
+  const cloud = mode === 'cloud' && !boundaryPending && (!isIntranetEdition() || INTRANET_CAPABILITIES.accountAuth);
   return {
     canUseCindyAccountServices: cloud,
     canUseCindyGateway: cloud,

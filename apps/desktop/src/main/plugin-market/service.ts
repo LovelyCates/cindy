@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { marketOperation } from './stage5MarketCatalogCore.js';
 import { marketPackageReads } from './stage5MarketShareCore.js';
 import { installedSourceProofOf, customSourceIdsOf, installedSourceIdFromProof, type CustomSourceIds } from './customMarketPackageCore.js';
@@ -1611,6 +1612,7 @@ export class PluginMarketService {
     refresh?: PluginMarketRefreshContext,
     enforceRateLimitCooldown = false,
   ): Promise<MarketCatalog> {
+    if (isIntranetEdition()) return Promise.reject(new Error('PUBLIC_MARKET_DISABLED'));
     const key = JSON.stringify([marketOwnerKey(this.ports, owner), legacyCatalog]);
     const generation = this.installGeneration();
     const existing = marketOperation() ? undefined : this.catalogFlights.get(key);
@@ -2087,6 +2089,7 @@ export class PluginMarketService {
   }
 
   private async buildSnapshot(options: PluginMarketSnapshotOptions, prefetchedCatalog?: MarketCatalog, onDeferredStarted?: () => void): Promise<PluginMarketSnapshot> {
+    if (isIntranetEdition()) return { items: [], unavailableReason: 'not-configured', customSourceNames: [], unavailableCustomSourceNames: [] };
     let owner: ActiveAppSession;
     try {
       owner = captureMarketOwner();
@@ -3393,6 +3396,7 @@ export class PluginMarketService {
   async refreshCustomGitSourcesForBackground(
     options: PluginMarketSnapshotOptions = {},
   ): Promise<PluginMarketSnapshot | null> {
+    if (isIntranetEdition()) return null;
     requireDesktopEffects(this.ports);
     const owner = captureMarketOwner();
     const store = this.sourceStore.bind(ownerScopedUserDataPath('plugin-market', 'sources.v1.json'));

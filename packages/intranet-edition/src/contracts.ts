@@ -194,6 +194,9 @@ export function validateIntranetModelOrServiceUrl(
     return { ok: false, code: 'INVALID_URL', reason: 'URL 格式无效' };
   }
   const rawAuthority = authorityMatch[1];
+  if (rawAuthority.includes('%') || rawAuthority.endsWith(':') || trimmed.includes('#')) {
+    return { ok: false, code: 'INVALID_AUTHORITY', reason: '拒绝混淆地址' };
+  }
   if (rawAuthority.includes('@')) {
     return { ok: false, code: 'USERINFO_FORBIDDEN', reason: '禁止在 URL 中携带认证信息' };
   }
@@ -256,6 +259,9 @@ export function validateIntranetModelOrServiceUrl(
   }
 
   const v4 = parseStrictIpv4(hostname);
+  if (v4 && rawHostOnly !== hostname) {
+    return { ok: false, code: 'AMBIGUOUS_IP', reason: '拒绝混淆 IP 地址' };
+  }
   if (v4) {
     const cls = classifyIpv4(v4);
     if (cls === 'loopback') {
@@ -278,6 +284,9 @@ export function validateIntranetModelOrServiceUrl(
   }
 
   const suffixes = options.allowedDomainSuffixes ?? DEFAULT_INTRANET_DOMAIN_SUFFIXES;
+  if (!hostname.split('.').every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label))) {
+    return { ok: false, code: 'INVALID_HOSTNAME', reason: '域名格式无效' };
+  }
   const matchedSuffix = suffixes.some((suffix) => {
     const clean = suffix.toLowerCase().startsWith('.') ? suffix.toLowerCase() : `.${suffix.toLowerCase()}`;
     return hostname.endsWith(clean) && hostname.length > clean.length;
@@ -302,7 +311,7 @@ export function mergeCaseInsensitiveNoProxy(
   extraHosts: readonly string[],
   allowWildcard = false,
 ): { NO_PROXY: string; no_proxy: string } {
-  const rawExisting = [existingEnv.NO_PROXY, existingEnv.no_proxy].filter(Boolean).join(',');
+  const rawExisting = Object.entries(existingEnv).filter(([key]) => key.toUpperCase() === 'NO_PROXY').map(([, value]) => value).filter(Boolean).join(',');
   const tokens = [...rawExisting.split(','), 'localhost', '127.0.0.1', '::1', ...extraHosts]
     .map((item) => item.trim())
     .filter((item) => item.length > 0 && (allowWildcard || item !== '*'));

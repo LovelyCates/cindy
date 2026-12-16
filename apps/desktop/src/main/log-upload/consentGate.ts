@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import type { LogUploadReason } from '../../shared/logUpload';
 
 export type GateVerdict =
@@ -13,7 +14,7 @@ export interface ConsentGateDeps {
 }
 
 export function evaluateGate(deps: ConsentGateDeps, reason: LogUploadReason): GateVerdict {
-  if (!deps.isTargetConfigured()) return { kind: 'denied', reason: 'not-configured' };
+  if (isIntranetEdition() || !deps.isTargetConfigured()) return { kind: 'denied', reason: 'not-configured' };
 
   let consented: boolean;
   try {

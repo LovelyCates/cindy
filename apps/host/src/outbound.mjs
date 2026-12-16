@@ -1,3 +1,5 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
+import { assertIntranetTarget } from '@cindy/intranet-edition/split-proxy';
 import { createOutboundTransport } from '../../desktop/src/main/maker-host/outbound-fetch.js';
 import { createLogger } from '../../desktop/src/main/logger.js';
 import { isLoopbackHostname, parseOutboundProxyUrl,
@@ -7,6 +9,10 @@ export { resolveHostOutboundProxy };
 export async function createHostWebSocketAgent(url) {
   const upstream = new URL(url);
   upstream.protocol = upstream.protocol === 'wss:' ? 'https:' : upstream.protocol === 'ws:' ? 'http:' : upstream.protocol;
+  if (isIntranetEdition()) {
+    assertIntranetTarget(upstream.href);
+    return hostOutbound.createOutboundHttpAgent(upstream.href);
+  }
   if (isLoopbackHostname(upstream.hostname)) return undefined;
   const raw = await resolveHostOutboundProxy(upstream.href);
   if (!raw) return undefined;
