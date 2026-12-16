@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { pickModelMetadata, MODEL_METADATA_FIELDS, PROVIDER_VIDEO_APIS, isProviderVideoApi, validDiscoveredModelSource } from '@cindy/model-providers';
 import {
   mergeDiscoveredRuntimeModels,
@@ -185,6 +186,10 @@ function validateRuntime(agent: string, rt: unknown): ValidationResult {
   if (typeof r.baseUrl !== 'string' || r.baseUrl.trim().length === 0) {
     return invalid(`runtime '${agent}' baseUrl required`);
   }
+  if (isIntranetEdition()) {
+    const endpoint = validateIntranetModelOrServiceUrl(r.baseUrl);
+    if (!endpoint.ok) return invalid(endpoint.reason);
+  }
   let runtimeUrl: URL;
   try {
     if (/[{}]/.test(r.baseUrl)) return invalid(`runtime '${agent}' baseUrl has unfilled account fields`);
@@ -272,6 +277,10 @@ function validateRuntime(agent: string, rt: unknown): ValidationResult {
       if (typeof route.baseUrl !== 'string' || route.baseUrl.trim().length === 0) {
         return invalid(`runtime '${agent}' model.route.baseUrl required`);
       }
+      if (isIntranetEdition()) {
+        const endpoint = validateIntranetModelOrServiceUrl(route.baseUrl);
+        if (!endpoint.ok) return invalid(endpoint.reason);
+      }
       let routeUrl: URL;
       try {
         routeUrl = new URL(route.baseUrl);
@@ -355,6 +364,10 @@ function validateRuntime(agent: string, rt: unknown): ValidationResult {
   if (r.modelsUrl !== undefined) {
     if (typeof r.modelsUrl !== 'string' || r.modelsUrl.trim().length === 0) {
       return invalid(`runtime '${agent}' modelsUrl must be a non-empty string`);
+    }
+    if (isIntranetEdition()) {
+      const endpoint = validateIntranetModelOrServiceUrl(r.modelsUrl);
+      if (!endpoint.ok) return invalid(endpoint.reason);
     }
     try {
       const u = new URL(r.modelsUrl);
@@ -525,6 +538,9 @@ export function validateCustomProviderConfig(
   if (c.name.length > MAX_NAME_LEN) return invalid(`name too long (max ${MAX_NAME_LEN})`);
 
   if (c.auth !== undefined) {
+    if (isIntranetEdition() && (c.auth as { method?: string } | null)?.method === 'oauth') {
+      return invalid('OAuth provider connections are unavailable in the intranet edition');
+    }
     const a = validateAuthSection(c.auth);
     if (!a.ok) return a;
   }

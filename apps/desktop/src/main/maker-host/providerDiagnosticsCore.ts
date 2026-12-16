@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { runProviderConnectionTest } from './providerProbeCommandsCore.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { channel } from 'node:diagnostics_channel';
@@ -395,6 +396,23 @@ export function createProviderDiagnostics({ outboundFetch, keyReader, oauthProbe
     fetchImpl: typeof fetch = outboundFetch,
   ): Promise<ProviderTestResult> {
     const start = Date.now();
+    if (isIntranetEdition()) {
+      const endpoint = validateIntranetModelOrServiceUrl(spec.baseUrl);
+      if (!endpoint.ok) return { ok: false, code: 'UNKNOWN', latencyMs: 0, detail: endpoint.reason };
+      if (spec.authMethod === 'oauth') return { ok: false, code: 'AUTH_INVALID', latencyMs: 0, detail: 'OAuth probes are unavailable' };
+      const directFetch = fetchImpl;
+      fetchImpl = async (input, init) => {
+        const target = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const allowed = validateIntranetModelOrServiceUrl(target);
+        if (!allowed.ok) throw new Error(allowed.reason);
+        const response = await directFetch(input, { ...init, redirect: 'manual' });
+        if (response.status >= 300 && response.status < 400) {
+          await response.body?.cancel();
+          throw new Error('Model redirects are disabled');
+        }
+        return response;
+      };
+    }
     try {
       return await withAuxiliaryUsage({ source: 'provider-probe', providerId: spec.providerId,
         model: spec.modelId, transport: spec.wireProtocol }, async record =>
@@ -429,6 +447,9 @@ export function createProviderDiagnostics({ outboundFetch, keyReader, oauthProbe
         detail: 'native SDK probe requires a user credential or a matching saved preset endpoint' };
     }
     const api = requestedApi;
+    if (isIntranetEdition() && api && (['google-generative-ai', 'google-vertex', 'bedrock-converse-stream'].includes(api) || requiresNativeProviderAuth(row))) {
+      return { ok: false, code: 'AUTH_INVALID', latencyMs: Date.now() - start, detail: 'Native provider authentication is unavailable' };
+    }
     if (api && (['google-generative-ai', 'google-vertex', 'azure-openai-responses',
       'bedrock-converse-stream', 'mistral-conversations'].includes(api) || requiresNativeProviderAuth(row))) {
       const model = row ?? invocationModelRecord({ id: spec.modelId, name: spec.modelId,

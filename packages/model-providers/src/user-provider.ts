@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../intranet-edition/src/contracts.js';
 import { copilotModelsUrl, openAiSpecializedModelDefaults } from './modelDiscovery.js';
 import { previousModelGenerations, generationCapabilities } from './modelGeneration.js';
 import { alignModelApiRoute, providerInterfaceModelRoute, hasDeclaredProviderInterface, providerBaseUrlForApi } from './providerInterfaceRoutes.js';
@@ -435,7 +436,7 @@ export function buildUserProvider(
     const presetApis = new Set<ProviderRuntimeModelConfig['api']>(followsPreset ? presetRuntime.models.map(model => model.api ?? model.piApi) : []);
     const presetApi = presetApis.size === 1 ? [...presetApis][0] : undefined;
     const interfaceRegistry = options.modelRegistry ?? BUNDLED_CATALOG.modelRegistry;
-    const openCodeInferenceBase = preset?.id === 'opencode' ? 'https://opencode.ai/inference/openai/v1'
+    const openCodeInferenceBase = isIntranetEdition() ? undefined : preset?.id === 'opencode' ? 'https://opencode.ai/inference/openai/v1'
       : preset?.id === 'opencode-go' ? 'https://opencode.ai/inference/go/openai/v1' : undefined;
     const bundledOpenCodeRuntime = openCodeInferenceBase
       ? BUNDLED_CATALOG.presets?.find(item => item.id === preset?.id)?.runtimes[agent]

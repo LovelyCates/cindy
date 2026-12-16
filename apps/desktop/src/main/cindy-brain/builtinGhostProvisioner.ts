@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -629,6 +630,10 @@ export async function provisionBuiltinGhosts(deps: ProvisionDeps): Promise<Provi
     }
     for (const id of ids) {
       if (deps.onlyId && deps.onlyId !== id) continue;
+      if (isIntranetEdition() && (!['dsh-acp', 'opencode-acp'].includes(id) || config.get(id)?.audience !== 'all')) {
+        outcome.skipped.push(id);
+        continue;
+      }
       const ownedBeforeAttempt = seeded.has(id);
       let ownershipClaimPersisted = false;
       if (processed.has(id)) {

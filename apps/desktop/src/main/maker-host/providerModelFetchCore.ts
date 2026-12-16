@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { issueModelSourceSnapshot, modelSourceRequestSignature } from './model-source-snapshots.js';
 import { codexCatalogVersion } from '../agent-binaries/codexCatalogVersion.js';
 import { isLegacySub2apiCatalog } from '../../shared/sub2apiCatalog.js';
@@ -134,6 +135,7 @@ export function createProviderModelFetch({ outboundFetch, deriveModelsDiscoveryU
     fetchImpl: typeof fetch = outboundFetch,
     headers?: Record<string, string>,
   ): Promise<ProviderModelsFetchResult> {
+    if (isIntranetEdition()) return { ok: false, code: 'AUTH_INVALID' };
     const oauth = provider?.auth.oauth;
     const route = provider?.routing[agent];
     if (provider?.source !== 'user' || provider.auth.method !== 'oauth' || !oauth || !route || route.disabled || !isCurrent()) {
@@ -316,6 +318,25 @@ export function createProviderModelFetch({ outboundFetch, deriveModelsDiscoveryU
     spec: ProviderModelsFetchSpec,
     fetchImpl: typeof fetch = outboundFetch,
   ): Promise<ProviderModelsFetchResult> {
+    if (isIntranetEdition()) {
+      for (const target of [spec.baseUrl, ...(spec.modelsUrl?.trim() ? [spec.modelsUrl] : [])]) {
+        const allowed = validateIntranetModelOrServiceUrl(target);
+        if (!allowed.ok) return { ok: false, code: 'UNKNOWN', detail: allowed.reason };
+      }
+      if (spec.authMethod === 'oauth') return { ok: false, code: 'AUTH_INVALID' };
+      const dispatch = fetchImpl;
+      return fetchCatalog(spec, async (input, init) => {
+        const target = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        const allowed = validateIntranetModelOrServiceUrl(target);
+        if (!allowed.ok) throw new Error(allowed.reason);
+        const response = await dispatch(input, { ...init, redirect: 'manual' });
+        if (response.status >= 300 && response.status < 400) {
+          await response.body?.cancel();
+          throw new Error('Model discovery redirects are disabled');
+        }
+        return response;
+      });
+    }
     if (!spec.probeGlmFlash || spec.authMethod !== 'apiKey' || !spec.apiKey?.trim()
       || !isGlmPresetRoute(spec.baseUrl, spec.catalogPresetId)) return fetchCatalog(spec, fetchImpl);
 

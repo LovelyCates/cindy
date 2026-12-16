@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../intranet-edition/src/contracts.js';
 import { PROJECT_QUERY_TOOL, SNAPSHOT_QUERY_TOOL, runProjectQuery } from '../shared/project-query.js';
 import { isDeepStrictEqual } from 'node:util';
 import {
@@ -359,6 +360,11 @@ interface TurnReplayRetryPolicy {
   kind: 'capacity' | 'terminal-rate-limit';
   maxAttempts: number;
   delayMs: (attempt: number) => number;
+}
+
+function intranetCodexArgs(args: readonly string[] = []): string[] {
+  const flags = ['-c', 'check_for_update_on_startup=false', '-c', 'analytics.enabled=false', '-c', 'web_search="disabled"'];
+  return isIntranetEdition() && !flags.every((flag, i) => flag === args[args.length - flags.length + i]) ? flags : [];
 }
 
 const CAPACITY_RETRY_POLICY: TurnReplayRetryPolicy = {
@@ -2138,6 +2144,7 @@ export class CodexAgent extends BaseAgent {
           binaryPath: this.deps.binaryPath,
           env: useCodexHistoryHome(env, env.CODEX_HOME ?? path.join(os.homedir(), '.codex')),
           extraArgs: [
+            ...intranetCodexArgs(),
             ...(this.deps.disableCodexPluginRuntime ? ['--disable', 'plugins', '--disable', 'remote_plugin'] : []),
             '-c', 'cli_auth_credentials_store="ephemeral"',
           ],
@@ -3483,9 +3490,11 @@ assertRouteCurrent();
       createTransport = (modelProvider, catalogArgs = extraArgs) => createStdioTransport({
         binaryPath,
         env,
-        extraArgs: modelProvider
-          ? [...catalogArgs, '-c', `model_provider=${JSON.stringify(modelProvider)}`]
-          : catalogArgs,
+        extraArgs: [
+          ...catalogArgs,
+          ...(modelProvider ? ['-c', `model_provider=${JSON.stringify(modelProvider)}`] : []),
+          ...intranetCodexArgs(catalogArgs),
+        ],
         onProcessSpawned: (pid, child) => this.deps.registerLocalCodexAppServerProcess?.({
           pid, child,
           role:

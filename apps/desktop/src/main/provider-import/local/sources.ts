@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../../packages/intranet-edition/src/contracts.js';
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { homedir } from 'node:os';
@@ -94,8 +95,10 @@ async function textFile(path: string): Promise<string> {
   }
 }
 class SourceError extends Error {
-  constructor(readonly issue: LocalProviderIssue) {
+  readonly issue: LocalProviderIssue;
+  constructor(issue: LocalProviderIssue) {
     super(issue);
+    this.issue = issue;
   }
 }
 export function staticJson(text: string): unknown {
@@ -508,7 +511,7 @@ async function read(
         const p = obj(ps[id]),
           opts = obj(p.options),
           known = OFFICIAL[id];
-        const base = first(opts.baseURL, opts.baseUrl) || known?.[0] || '';
+        const base = first(opts.baseURL, opts.baseUrl) || (!isIntranetEdition(c.env) && !isIntranetEdition() ? known?.[0] : undefined) || '';
         const wire = protocol(p.npm) ?? (p.npm ? undefined : known?.[1]);
         const key = first(opts.apiKey, obj(auth[id]).key);
         const dynamic = /\{(?:env|file):/.test(key);
@@ -630,7 +633,14 @@ export async function readLocalProviderSource(
   context: LocalSourceContext,
 ): Promise<LocalSourceResult> {
   try {
-    const entries = await read(source, context);
+    let entries = await read(source, context);
+    if (isIntranetEdition(context.env) || isIntranetEdition()) {
+      entries = entries.map(entry => ({ ...entry, endpoints: entry.endpoints.filter(endpoint =>
+        validateIntranetModelOrServiceUrl(endpoint.baseUrl).ok &&
+        (endpoint.modelsUrl === undefined || validateIntranetModelOrServiceUrl(endpoint.modelsUrl).ok) &&
+        endpoint.models.every(model => !model.route || validateIntranetModelOrServiceUrl(model.route.baseUrl).ok),
+      ) })).filter(entry => entry.endpoints.length > 0);
+    }
     if (entries.length > LOCAL_SOURCE_LIMIT || JSON.stringify(entries).length > FILE_LIMIT)
       throw new SourceError('limit');
     const refs = entries.map((e) => e.ref);

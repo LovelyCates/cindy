@@ -1,3 +1,4 @@
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../../packages/intranet-edition/src/contracts.js';
 import {
   CINDY_CLI_PROXY_BRIDGE_ENV_KEY,
   hasProxyEnvConfig,
@@ -68,6 +69,21 @@ function desktopPluginEnvironment(
   });
 }
 
+function applyIntranetPluginEnvironment(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  if (!isIntranetEdition()) return env;
+  for (const key of Object.keys(env)) {
+    if (/^(?:(?:https?|all|ftp|npm_config_https?)_proxy|NODE_USE_ENV_PROXY|GLOBAL_AGENT_(?:HTTPS?|NO)_PROXY)$/i.test(key)) delete env[key];
+  }
+  const noProxy = Object.entries(env).filter(([key]) => key.toUpperCase() === 'NO_PROXY').map(([, value]) => value).join(',');
+  for (const key of Object.keys(env)) if (key.toUpperCase() === 'NO_PROXY') delete env[key];
+  Object.assign(env, mergeCaseInsensitiveNoProxy({ NO_PROXY: noProxy }, []));
+  for (const [key, value] of Object.entries(process.env)) {
+    if (/^(?:NODE_EXTRA_CA_CERTS|SSL_CERT_FILE|SSL_CERT_DIR|CINDY_INTRANET_POLICY_DIR|ProgramData)$/i.test(key)) env[key] = value;
+  }
+  env.CINDY_EDITION = 'intranet';
+  return env;
+}
+
 export function createUtilityNodeWorkerProcess(
   entryPath: string,
   cwd: string,
@@ -80,8 +96,8 @@ export function createUtilityNodeWorkerProcess(
   overrideEnv?: Readonly<Record<string, string>>,
 ): NodeWorkerProcess {
   const isChild = childArgs !== undefined;
-  const env = desktopPluginEnvironment(ghostId, inheritEnv, harnessProxy);
-  mergeMissingEnv(env, resolveExtraEnv?.(env));
+  const env = desktopPluginEnvironment(ghostId, inheritEnv && !isIntranetEdition(), harnessProxy);
+  if (!isIntranetEdition()) mergeMissingEnv(env, resolveExtraEnv?.(env));
   if (isChild) applyHarnessModelEnv(env, overrideEnv);
   const workerEntry = path.join(__dirname, 'nodeRuntimeWorkerProcess.desktop.js');
   const forkArgs = isChild
@@ -89,7 +105,7 @@ export function createUtilityNodeWorkerProcess(
     : [entryPath];
   const child = fork(workerEntry, forkArgs, {
     cwd: resolvePluginProcessCwd(),
-    env,
+    env: applyIntranetPluginEnvironment(env),
     stdio: ['ignore', 'pipe', 'pipe'],
     serviceName: `cindy-ghost-node:${ghostId}${isChild ? ':child' : ''}`,
     ...(process.platform === 'darwin' ? { disclaim: false } : {}),
@@ -115,7 +131,7 @@ const defaultSpawnChildProcess = (
   );
 
 function prepareLocalHarnessProxy(): Promise<string | undefined> | undefined {
-  if (hasProxyEnvConfig()) return undefined;
+  if (isIntranetEdition() || hasProxyEnvConfig()) return undefined;
   return ensureCliProxyBridge(resolveDesktopOutboundProxy).catch(() => undefined);
 }
 

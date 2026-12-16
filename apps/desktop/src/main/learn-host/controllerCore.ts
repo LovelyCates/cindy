@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 
@@ -324,7 +325,7 @@ export class LearnController {
     if (req.sourceKind === 'hub' && req.hubCatalogScope && req.hubCatalogScope !== 'market' && req.hubCatalogScope !== 'team') {
       throw new LearnError('INVALID_PARAMS', `invalid hubCatalogScope: ${String(req.hubCatalogScope)}`);
     }
-    if (req.sourceKind === 'hub' && !this.deps.fetchHubSkill) {
+    if (req.sourceKind === 'hub' && (isIntranetEdition() || !this.deps.fetchHubSkill)) {
       throw new LearnError('INVALID_PARAMS', 'hub source is not available');
     }
     const inFlight = this.deps.store
@@ -378,6 +379,7 @@ export class LearnController {
     let referenceFilesDir: string | undefined;
     let referenceFilesOmissions: Array<{ path: string; reason: string }> | undefined;
     let evidenceQuery = run.input;
+    if (run.sourceKind === 'hub' && isIntranetEdition()) throw new LearnError('INVALID_PARAMS', 'hub source is not available');
     if (run.sourceKind === 'hub' && run.hubSlug && this.deps.fetchHubSkill) {
       const hub = await this.deps.fetchHubSkill(run.hubSlug, run.hubCatalogScope ?? 'market');
       if (!hub) throw new LearnError('NOT_FOUND', `hub skill ${run.hubSlug} not found`);

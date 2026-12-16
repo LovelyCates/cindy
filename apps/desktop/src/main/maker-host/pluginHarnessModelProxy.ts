@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
@@ -474,6 +475,13 @@ export async function openPluginHarnessModelProxy(
       const upstreamUrl = isGemini
         ? resolveUpstreamGeminiEndpointUrl(route, incomingUrl, geminiPath!, resolvedBaseUrl)
         : resolveUpstreamEndpointUrl(route, expectedPath!, resolvedBaseUrl);
+      if (isIntranetEdition()) {
+        const endpoint = validateIntranetModelOrServiceUrl(String(upstreamUrl));
+        if (!endpoint.ok) {
+          sendJson(res, 403, { type: 'error', error: { type: 'model_endpoint_denied', message: endpoint.reason } });
+          return;
+        }
+      }
       const prepared = ports.prepareModelRequest ? await ports.prepareModelRequest(parsed, controller.signal) : undefined;
       if (controller.signal.aborted || closed) throw new RequestBodyAbortedError();
       const forwarded = prepared?.kind === 'transformed' && (!prepared.isCurrent || await prepared.isCurrent())
@@ -493,10 +501,15 @@ export async function openPluginHarnessModelProxy(
         method: 'POST',
         headers: forwardHeaders,
         body: JSON.stringify(outboundBody),
-        ...(isGemini ? { redirect: 'manual' as const } : {}),
+        ...(isGemini || isIntranetEdition() ? { redirect: 'manual' as const } : {}),
         signal: controller.signal,
       });
 
+      if (isIntranetEdition() && upstreamRes.status >= 300 && upstreamRes.status < 400) {
+        await upstreamRes.body?.cancel();
+        sendJson(res, 502, { type: 'error', error: { type: 'model_redirect_denied', message: 'Model redirects are disabled' } });
+        return;
+      }
       const contentType = upstreamRes.headers.get('content-type') ?? 'application/json';
       if ((upstreamRes.status === 401 || upstreamRes.status === 403) && route.onUpstreamError) {
         const errorText = await upstreamRes.text().catch(() => '');

@@ -1,3 +1,4 @@
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../intranet-edition/src/contracts.js';
 import type { AgentCredentialMode, AuthAdapter, NativeSubscriptionAccount } from '../../interfaces/auth-adapter.js';
 import type { AgentRuntimeConfig } from '../../interfaces/runtime-config.js';
 import { applyPlainTextTerminalEnv } from '../shared/terminal-output.js';
@@ -281,6 +282,19 @@ export async function buildClaudeEnv(
     env.NODE_DEBUG = process.env.NODE_DEBUG ?? 'http,https,net,tls';
   }
 
+  if (isIntranetEdition()) {
+    for (const key of Object.keys(env)) {
+      if (/^(?:(?:https?|all|ftp|npm_config_https?)_proxy|NODE_USE_ENV_PROXY|GLOBAL_AGENT_(?:HTTPS?|NO)_PROXY)$/i.test(key)) delete env[key];
+    }
+    const noProxy = Object.entries(env).filter(([key]) => key.toUpperCase() === 'NO_PROXY').map(([, value]) => value).join(',');
+    for (const key of Object.keys(env)) if (key.toUpperCase() === 'NO_PROXY') delete env[key];
+    Object.assign(env, mergeCaseInsensitiveNoProxy({ NO_PROXY: noProxy }, []));
+    const disabled = { DISABLE_TELEMETRY: '1', DISABLE_ERROR_REPORTING: '1', OTEL_SDK_DISABLED: 'true',
+      DISABLE_NON_ESSENTIAL_MODEL_CALLS: '1', DISABLE_AUTOUPDATER: '1', CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+      ENABLE_TOOL_SEARCH: 'false', ENABLE_EXPERIMENTAL_MCP_CLI: 'false' };
+    for (const key of Object.keys(env)) if (Object.hasOwn(disabled, key.toUpperCase())) delete env[key];
+    Object.assign(env, disabled);
+  }
   return env;
 }
 

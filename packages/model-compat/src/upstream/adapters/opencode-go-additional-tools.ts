@@ -1,3 +1,4 @@
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../intranet-edition/src/contracts.js';
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -9,8 +10,9 @@ export function normalizeOpenCodeGoAdditionalTools(body: unknown, responseUrl: s
   } catch {
     return body;
   }
-  if (destination.origin !== "https://opencode.ai"
-    || !["/zen/go/v1/responses", "/inference/go/openai/v1/responses"].includes(destination.pathname)
+  if ((isIntranetEdition()
+    ? !validateIntranetModelOrServiceUrl(responseUrl).ok || !destination.pathname.endsWith("/responses")
+    : destination.origin !== "https://opencode.ai" || !["/zen/go/v1/responses", "/inference/go/openai/v1/responses"].includes(destination.pathname))
     || destination.username || destination.password
     || destination.href.includes("?") || destination.href.includes("#")) return body;
   if (!isRecord(body) || !Array.isArray(body.input)) return body;

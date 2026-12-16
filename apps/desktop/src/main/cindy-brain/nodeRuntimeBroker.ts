@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import type {
   DeviceAuthorizationHandle,
   DeviceAuthorizationInput,
@@ -1229,7 +1230,7 @@ export class GhostNodeRuntimeBroker {
   private async resolveChildHarnessProxy(ghostId: string, entryRel: string): Promise<string | undefined> {
     if (!this.childEntryIsApprovedHarness(this.deps.getGhost(ghostId), entryRel)) return undefined;
     try {
-      const pendingProxy = this.deps.prepareLocalHarnessProxy?.();
+      const pendingProxy = isIntranetEdition() ? undefined : this.deps.prepareLocalHarnessProxy?.();
       if (!pendingProxy) return undefined;
       const harnessProxy = await this.boundProxyPrepare(pendingProxy);
       if (!harnessProxy) return undefined;
@@ -1610,12 +1611,12 @@ export class GhostNodeRuntimeBroker {
         ...(options?.hostToolsOnly ? [GHOST_HARNESS_HOST_TOOLS_ONLY_ARG] : []),
       ];
       const isLocalWorkspace = !options?.remoteWorkspace && !options?.guestWorkspace;
-      const pendingProxy = isLocalWorkspace
+      const pendingProxy = !isIntranetEdition() && isLocalWorkspace
         ? this.deps.prepareLocalHarnessProxy?.() : undefined;
       const harnessProxy = pendingProxy ? await pendingProxy : undefined;
       if (pendingProxy && !byokRelay && !stillApproved()) throw new Error('The plugin changed while the task engine was starting');
       let resolveExtraEnv: ResolvePluginChildExtraEnv | undefined;
-      if (isLocalWorkspace && this.deps.resolveLocalHarnessExtraEnv) {
+      if (!isIntranetEdition() && isLocalWorkspace && this.deps.resolveLocalHarnessExtraEnv) {
         resolveExtraEnv = (baseEnv) => {
           try {
             return this.deps.resolveLocalHarnessExtraEnv?.(baseEnv);

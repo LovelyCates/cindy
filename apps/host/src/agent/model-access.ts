@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../packages/intranet-edition/src/contracts.js';
 import { isProviderDisabled } from '@cindy/model-providers';
 import type { AuthRegion } from '@cindy/auth-client';
 import { createCredentialsSync, type CredentialsPayload, type CredentialsRotationScope } from '../../../desktop/src/main/model-access/credentialsSync.js';
@@ -22,7 +23,7 @@ export function createHostModelAccess(options: {
   profileHoldGeneration(): number;
 }) {
   const owner = activeOwnerScopeKey();
-  const cloudAuthenticated = options.cloudAuthenticated ?? true;
+  const cloudAuthenticated = !isIntranetEdition() && (options.cloudAuthenticated ?? true);
   const log = createLogger('host-model-access');
   const metadata = getModelAccessCredentialsStore();
   let closed = false;

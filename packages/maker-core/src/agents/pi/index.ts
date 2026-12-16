@@ -1,3 +1,4 @@
+import { isIntranetEdition, mergeCaseInsensitiveNoProxy } from '../../../../intranet-edition/src/contracts.js';
 import { PROJECT_QUERY_TOOL, runProjectQuery } from '../shared/project-query.js';
 import { commonObservedThinking } from '@cindy/maker-shared/agent-task';
 import { piToolMarkupProjection } from './tool-markup-projection.js';
@@ -468,6 +469,16 @@ function loopbackProviderHosts(providers: readonly PiNativeProviderSpec[]): stri
 }
 
 function mergeLoopbackNoProxy(env: NodeJS.ProcessEnv, providers: readonly PiNativeProviderSpec[] = []): void {
+  if (isIntranetEdition()) {
+    for (const key of Object.keys(env)) {
+      if (/^(?:(?:https?|all|ftp|npm_config_https?)_proxy|NODE_USE_ENV_PROXY|GLOBAL_AGENT_(?:HTTPS?|NO)_PROXY)$/i.test(key)) delete env[key];
+    }
+    const noProxy = Object.entries(env).filter(([key]) => key.toUpperCase() === 'NO_PROXY').map(([, value]) => value).join(',');
+    for (const key of Object.keys(env)) if (key.toUpperCase() === 'NO_PROXY') delete env[key];
+    Object.assign(env, mergeCaseInsensitiveNoProxy({ NO_PROXY: noProxy }, loopbackProviderHosts(providers)));
+    Object.assign(env, { PI_SKIP_VERSION_CHECK: '1', PI_OFFLINE: '1', DO_NOT_TRACK: '1', OTEL_SDK_DISABLED: 'true' });
+    return;
+  }
   const existing = [env.NO_PROXY, env.no_proxy]
     .filter((v): v is string => typeof v === 'string')
     .flatMap((s) => s.split(','))

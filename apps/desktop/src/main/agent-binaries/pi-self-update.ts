@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { net } from 'electron';
 import type { PiBinaryUpdateFailureStage } from '@cindy/maker-core';
 import { promises as fs } from 'node:fs';
@@ -73,6 +74,7 @@ export async function installPiBinaryUpdate(
   deps: PiBinaryUpdateDeps = piBinaryUpdateDefaults,
   platform = process.platform, arch = process.arch,
 ): Promise<{ binaryPath: string; version: string }> {
+  if (isIntranetEdition()) throw piBinaryUpdateError(new Error('Pi updates are managed offline'), 'release-lookup');
   let failureStage: PiBinaryUpdateFailureStage = 'release-lookup';
   try {
     const signal = AbortSignal.timeout(180_000);
@@ -105,6 +107,7 @@ export async function installPiBinaryRelease(
   onPhase?: (phase: 'download' | 'verify' | 'activate') => void,
   onDownloadProgress?: (progress: DownloadProgress) => void,
 ): Promise<{ binaryPath: string; version: string }> {
+  if (isIntranetEdition()) throw piBinaryUpdateError(new Error('Pi updates are managed offline'), 'prepare');
   let failureStage: PiBinaryUpdateFailureStage = 'prepare';
   try {
     failureStage = 'prepare';
