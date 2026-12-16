@@ -26,6 +26,9 @@ const rawNetwork = /(?<![\w$])(?:(?:(?:globalThis|window|net|electron\.net)\s*\.
 const inventoryFixtures = new Set([
   'scripts/intranet/check-intranet-gates.mjs',
   'scripts/intranet/check-intranet-gates.test.mjs',
+  'packages/intranet-edition/src/core.test.ts',
+  'apps/desktop/src/main/maker-host/__tests__/intranetRuntimeGuards.node-test.ts',
+  'apps/desktop/src/renderer/lib/intranetEdition.test.ts',
 ]);
 const known = [
   ['T1', /^packages\/(agent-net\/src\/webrtcOverlay|device-link\/src\/remoteDesktopIce)\.ts$/, stun],

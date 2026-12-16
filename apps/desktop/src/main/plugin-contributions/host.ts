@@ -47,12 +47,9 @@ const runtime = createContributionsRuntime({
   isServerApiError: (error): error is ServerApiError => error instanceof ServerApiError,
   clientVersion: () => app.getVersion(),
   queryTransport: { auth, locale: getResolvedMainLocale, log: createLogger('plugin-contributions') },
-  outboundFetch: (url, init) => {
-    if (!isIntranetEdition()) return net.fetch(url instanceof URL ? url.href : url, init);
-    const target = typeof url === 'string' ? url : url instanceof URL ? url.href : url.url;
-    assertIntranetTarget(target);
-    return outboundFetch(url, { ...init, redirect: 'error' });
-  },
+  outboundFetch: (url, init) => isIntranetEdition()
+    ? (assertIntranetTarget(typeof url === 'string' ? url : url instanceof URL ? url.href : url.url), outboundFetch(url, { ...init, redirect: 'error' }))
+    : net.fetch(url instanceof URL ? url.href : url, init),
   watch({ authChanged, quit }) {
     onAuthStateChange(authChanged);
     onQuit('plugin-contributions', quit, 'sync');

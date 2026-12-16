@@ -14,7 +14,11 @@ import type {
 } from '../../../shared/localProviderImport';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useProvidersPageApi } from './providersPageApi';
-import { filterIntranetImportItems, intranetProviderUrlsRejection } from '@/lib/intranetEdition';
+import {
+  filterIntranetImportItems,
+  intranetProviderUrlsRejection,
+  intranetUrlRejectionMessage,
+} from '@/lib/intranetEdition';
 
 const SOURCE_NAMES = {
   alma: 'Alma',
@@ -209,7 +213,7 @@ export function LocalProviderImportButton({ onImported }: { onImported: (ids: st
                 {!scan.items.length && <p>{t('settings.providers.import.local.empty')}</p>}
                 {filteredPublic > 0 && (
                   <p role="status">
-                    {intranetProviderUrlsRejection(['https://public.invalid'], i18n.language)}
+                    {intranetUrlRejectionMessage(i18n.language)}
                     {` (${filteredPublic})`}
                   </p>
                 )}

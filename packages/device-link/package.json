@@ -23,7 +23,8 @@
   },
   "license": "Apache-2.0",
   "dependencies": {
-    "@cindy/device-link-protocol": "workspace:*"
+    "@cindy/device-link-protocol": "workspace:*",
+    "@cindy/intranet-edition": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "*",

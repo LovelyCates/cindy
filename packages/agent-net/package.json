@@ -21,6 +21,7 @@
     "@cindy/agent-net-relay": "workspace:*",
     "@cindy/device-link": "workspace:*",
     "@cindy/device-link-protocol": "workspace:*",
+    "@cindy/intranet-edition": "workspace:*",
     "bonjour-service": "^1.4.4"
   },
   "devDependencies": {
