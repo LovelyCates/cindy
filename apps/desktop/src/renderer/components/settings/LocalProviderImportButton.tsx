@@ -14,6 +14,7 @@ import type {
 } from '../../../shared/localProviderImport';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useProvidersPageApi } from './providersPageApi';
+import { filterIntranetImportItems, intranetProviderUrlsRejection } from '@/lib/intranetEdition';
 
 const SOURCE_NAMES = {
   alma: 'Alma',
@@ -31,8 +32,9 @@ const WIRES = [
 
 export function LocalProviderImportButton({ onImported }: { onImported: (ids: string[]) => void }) {
   const pageApi = useProvidersPageApi();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const localImportSetting = useSettingDefinition(providersSettings.localImport);
+  const [filteredPublic, setFilteredPublic] = useState(0);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [scan, setScan] = useState<LocalProviderImportScan | null>(null);
@@ -90,9 +92,12 @@ export function LocalProviderImportButton({ onImported }: { onImported: (ids: st
         return;
       }
       owned.current = result.items.map((i) => i.importId);
-      setScan(result);
+      // Intranet edition: drafts whose endpoints are public URLs are hidden (and cancelled with the rest on close).
+      const { kept, filtered } = filterIntranetImportItems(result.items);
+      setFilteredPublic(filtered);
+      setScan({ ...result, items: kept });
       setSelected(
-        new Set(result.items.filter((i) => !i.issue && !i.disabled).map((i) => i.importId)),
+        new Set(kept.filter((i) => !i.issue && !i.disabled).map((i) => i.importId)),
       );
     } catch {
       if (alive.current && current === generation.current)
@@ -104,6 +109,7 @@ export function LocalProviderImportButton({ onImported }: { onImported: (ids: st
   }
   async function saveEdit() {
     if (!editing || running.current || endpoints.some((e) => !e.protocol || !e.baseUrl)) return;
+    if (intranetProviderUrlsRejection(endpoints.map((e) => e.baseUrl), i18n.language)) return;
     running.current = true;
     setBusy(true);
     const current = generation.current;
@@ -201,6 +207,12 @@ export function LocalProviderImportButton({ onImported }: { onImported: (ids: st
             {scan && (
               <>
                 {!scan.items.length && <p>{t('settings.providers.import.local.empty')}</p>}
+                {filteredPublic > 0 && (
+                  <p role="status">
+                    {intranetProviderUrlsRejection(['https://public.invalid'], i18n.language)}
+                    {` (${filteredPublic})`}
+                  </p>
+                )}
                 {scan.sources
                   .filter((s) => s.issue && s.issue !== 'missing')
                   .map((s) => (
@@ -285,7 +297,7 @@ export function LocalProviderImportButton({ onImported }: { onImported: (ids: st
         }}
         confirmText={t('settings.providers.custom.save')}
         cancelText={t('settings.providers.import.cancel')}
-        confirmDisabled={busy || !name || endpoints.some((e) => !e.baseUrl || !e.protocol)}
+        confirmDisabled={busy || !name || endpoints.some((e) => !e.baseUrl || !e.protocol) || !!intranetProviderUrlsRejection(endpoints.map((e) => e.baseUrl), i18n.language)}
         loading={busy}
         onCancel={() => {
           if (!busy) {
@@ -312,6 +324,11 @@ export function LocalProviderImportButton({ onImported }: { onImported: (ids: st
                       setEndpoints((v) => v.map((r, j) => (j === i ? { ...r, baseUrl: value } : r)))
                     }
                   />
+                  {intranetProviderUrlsRejection([ep.baseUrl], i18n.language) && (
+                    <span role="alert" className="text-12 text-[var(--text-danger,#d33)]">
+                      {intranetProviderUrlsRejection([ep.baseUrl], i18n.language)}
+                    </span>
+                  )}
                 </label>
                 <label className="flex flex-col gap-2">
                   {t('settings.providers.import.local.protocol')}

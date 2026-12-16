@@ -54,6 +54,12 @@ import {
 import { GoogleGeminiApiPlanHintCard } from './GoogleAiPlanBanner';
 import { useOfficialModelPlugins } from './useOfficialModelPlugins';
 import { cardIcon, ProviderRow } from './ProviderRow';
+import {
+  filterIntranetPresets,
+  filterIntranetProviderViews,
+  intranetCustomProviderCopy,
+  isRendererIntranetEdition,
+} from '@/lib/intranetEdition';
 import { LocalOllamaInstall, offersManagedOllamaInstall } from './LocalOllamaInstall';
 import { MANAGED_LLAMACPP_PROVIDER_ID } from '../../../shared/llamaCpp';
 import { OAuthBrowserLink, OAuthDeviceCodeCard } from './OAuthDeviceCodeCard';
@@ -293,16 +299,20 @@ function builtinChoice(choice: SubscriptionSignInTarget, providerId: string): bo
 export function AddProviderWizard({
   detected,
   onReturnCustom,
-  providers,
+  providers: providersProp,
   entry,
   onEntryUnavailable,
-  showOfficialModelPlugins,
+  showOfficialModelPlugins: showOfficialModelPluginsProp,
   onOpenPluginPage,
   onOpenCustomForm: openCustomForm,
   onClose: notifyClosed,
   onDone: notifyDone,
 }: AddProviderWizardProps) {
   const { t, i18n } = useTranslation();
+  const intranetEdition = isRendererIntranetEdition();
+  // Intranet edition: public commercial / subscription providers and plugin-backed logins never enter the wizard.
+  const providers = useMemo(() => filterIntranetProviderViews(providersProp), [providersProp]);
+  const showOfficialModelPlugins = showOfficialModelPluginsProp && !intranetEdition;
   const setupSource = useProviderSetupSource();
   const api = setupSource ?? localProviderSetup;
   const dialog = useDialogExit();
@@ -432,14 +442,14 @@ export function AddProviderWizard({
       .then((r) => {
         if (!cancelled) {
           setModelRegistry(r.modelRegistry);
-          setPresets(withSpeechApiPresets(r.presets));
+          setPresets(filterIntranetPresets(withSpeechApiPresets(r.presets)));
           setPresetsLoadState('ready');
         }
       })
       .catch(() => {
         if (!cancelled) {
           setModelRegistry(BUNDLED_CATALOG.modelRegistry);
-          setPresets(withSpeechApiPresets(BUNDLED_CATALOG.presets ?? []));
+          setPresets(filterIntranetPresets(withSpeechApiPresets(BUNDLED_CATALOG.presets ?? [])));
           setPresetsLoadState('failed');
         }
       });
@@ -1739,6 +1749,18 @@ export function AddProviderWizard({
                 className="min-h-0 flex-1 overflow-y-auto border-y px-2 pb-2"
                 style={{ borderColor: 'var(--border-default)' }}
               >
+                {intranetEdition && !q && (
+                  <>
+                    <GroupLabel>{intranetCustomProviderCopy(i18n.language).name}</GroupLabel>
+                    <ProviderRow
+                      key="intranet-custom"
+                      icon={cardIcon({ providerId: 'custom', name: intranetCustomProviderCopy(i18n.language).name })}
+                      name={intranetCustomProviderCopy(i18n.language).name}
+                      meta={intranetCustomProviderCopy(i18n.language).meta}
+                      onClick={() => { if (!savingRef.current) onOpenCustomForm(); }}
+                    />
+                  </>
+                )}
                 {!q && recommendations.length > 0 && (
                   <>
                     <GroupLabel>{t('settings.providers.wizard.groupRecommend')}</GroupLabel>

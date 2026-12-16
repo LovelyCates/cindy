@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -27,16 +28,17 @@ export function SkillhubDetailRoute() {
   const identity = useSkillhubIdentityPolicy(user);
   const owner = getDataOwnerGeneration();
   const { skills, bootstrapped, loading, learnSkillEnabled } = useSkillhub();
+  const intranet = isRendererIntranetEdition();
   const explicitLocal = findLocalSkillRouteEntry(skills, skillDetailLocalParams(search), search);
-  const remoteName = search.get('remote')
+  const remoteName = intranet ? null : search.get('remote')
     ?? (explicitLocal?.kind === 'skill' && !explicitLocal.builtIn ? explicitLocal.registrySkillName ?? explicitLocal.name : null);
   const catalogScope = search.has('remote') ? skillDetailCatalog(search) : explicitLocal?.registryEntry?.catalogScope;
   const targetKey = JSON.stringify([owner, remoteName, catalogScope]);
   const [remote, setRemote] = useState<{ key: string; info: SkillhubInfoResult | null; failed: boolean } | null>(null);
   const [revision, setRevision] = useState(0);
   const reload = useCallback(() => setRevision((value) => value + 1), []);
-  const returnTo = skillDetailReturnRoute(search);
-  const showingMarket = search.get('view') === 'market';
+  const returnTo = intranet ? '/skillhub/local' : skillDetailReturnRoute(search);
+  const showingMarket = !intranet && search.get('view') === 'market';
   const marketUpdate = useMarketSkillUpdate();
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -84,7 +86,7 @@ export function SkillhubDetailRoute() {
     onDeleted: () => selected ? selectSource('local') : navigate(returnTo),
   });
 
-  const navigation = (beforeLeave: () => Promise<boolean> = async () => true, disabled = false) => (
+  const navigation = (beforeLeave: () => Promise<boolean> = async () => true, disabled = false) => intranet ? null : (
     <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-[var(--border-default)] px-4 py-2">
       <div className="flex items-center gap-1" role="group" aria-label={t('skillhub.unifiedDetail.contentSource')}>
         {selected && <Button variant={showingMarket ? 'secondary' : 'primary'} disabled={disabled} aria-pressed={!showingMarket}

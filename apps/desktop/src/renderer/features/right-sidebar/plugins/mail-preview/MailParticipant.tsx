@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ghostCardRecipients } from '@cindy/maker-shared/ghost-card-form';
 import { mailParticipantEmail, type MailMessage } from '@cindy/maker-shared/mail-message';
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 
 const maxMailAvatars = 12;
 
@@ -20,6 +21,7 @@ const publicMailDomains = new Set(('gmail.com googlemail.com outlook.com hotmail
   'proton.me protonmail.com pm.me tutanota.com tuta.com fastmail.com hey.com mail.com gmx.com gmx.net web.de').split(' '));
 
 function domainIcon(email: string): string | undefined {
+  if (isRendererIntranetEdition()) return undefined;
   const domain = email.split('@')[1];
   if (!domain || publicMailDomains.has(domain) || /^(yahoo|hotmail|outlook|live|gmx)\./.test(domain) ||
       /(?:^|\.)(?:localhost|local|internal|test|invalid|example)$/.test(domain) || /\.{2}|^-|-$|\.-|-\./.test(domain)) return undefined;
@@ -30,16 +32,17 @@ function Avatar({ email, label, photo, compact }: { email?: string; label: strin
   const [publicPhoto, setPublicPhoto] = useState<string>();
   const [failed, setFailed] = useState<string[]>([]);
   const [loaded, setLoaded] = useState<string>();
-  const contact = photo && !failed.includes(photo) ? photo : undefined;
+  const intranet = isRendererIntranetEdition();
+  const contact = !intranet && photo && !failed.includes(photo) ? photo : undefined;
   useEffect(() => {
-    if (!email || contact) return;
+    if (intranet || !email || contact) return;
     let active = true;
     void Promise.resolve().then(() => crypto.subtle.digest('SHA-256', new TextEncoder().encode(email))).then(bytes => {
       const hash = Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('');
       if (active) setPublicPhoto(`https://gravatar.com/avatar/${hash}?s=64&d=404&r=g`);
     }).catch(() => { if (active) setPublicPhoto(''); });
     return () => { active = false; };
-  }, [email, contact]);
+  }, [email, contact, intranet]);
   const domain = email ? domainIcon(email) : undefined;
   const src = contact || (publicPhoto && !failed.includes(publicPhoto) ? publicPhoto :
     publicPhoto !== undefined && domain && !failed.includes(domain) ? domain : undefined);

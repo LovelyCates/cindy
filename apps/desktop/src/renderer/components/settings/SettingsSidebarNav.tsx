@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import type { SettingsSearchContext, SettingsSearchEntry } from './settingsSearchTypes';
 import type { ComponentType, ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -137,7 +138,7 @@ export function SettingsSidebarNav({
   const { t } = useTranslation();
   const listed = tabIds.filter((tabId) => tabId !== 'model-groups').map((tabId) => ({
     id: tabId,
-    label: t(TAB_LABEL_KEY[tabId]),
+    label: t(isRendererIntranetEdition() && tabId === 'remote-control' ? 'localAgent.title' : TAB_LABEL_KEY[tabId]),
     icon: TAB_ICON[tabId],
     selected: activeTab === tabId && !selectedPluginPage,
     onSelect: () => onSelectTab(tabId),

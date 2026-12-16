@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition, isIntranetHiddenSettingsTab } from '@/lib/intranetEdition';
 import { generalSettings } from './GeneralSettings.settings-search';
 import { billingSettings } from './BillingSettings.settings-search';
 import { usageHistorySettings } from './usage/UsageHistorySection.settings-search';
@@ -170,7 +171,9 @@ function SettingsViewContent() {
   const { t } = useTranslation();
   const [searchActivation, setSearchActivation] = useState(0);
   const { mode, dataOwnerId, user } = useAuth();
-  const canAccessCloudInstances = useCloudInstanceAccess() === 'allowed';
+  const intranet = isRendererIntranetEdition();
+  const cloudInstanceAccess = useCloudInstanceAccess();
+  const canAccessCloudInstances = !intranet && cloudInstanceAccess === 'allowed';
   const managedCloudInstance = window.electronAPI?.hostSettings?.hostOwned === true;
   const menuWidth = outletContext?.sidebarWidth ?? DEFAULT_SETTINGS_MENU_WIDTH;
   const isMac = window.electronAPI?.platform === 'darwin';
@@ -199,7 +202,8 @@ function SettingsViewContent() {
 
   const activeTab = useMemo<SettingsTab>(() => {
     const raw = rawTab;
-    if (raw === 'remote' || raw === 'devices') return 'remote-control';
+    if (isIntranetHiddenSettingsTab(raw)) return 'general';
+    if (raw === 'remote' || raw === 'devices') return intranet ? 'general' : 'remote-control';
     if (raw === 'feishu-bot' || raw === 'slack-bot') return 'im-bot';
     if (raw === 'tina') return 'im-bot';
     if (raw === 'task-management') return 'storage';
@@ -209,7 +213,7 @@ function SettingsViewContent() {
     if (isLegacyAppearanceDeepLink(raw, rawSection)) return 'appearance';
     if (isLegacyModelSettingsDeepLink(raw, rawSection)) return 'model-groups';
     return isSettingsTab(raw) ? raw : 'general';
-  }, [canAccessBilling, canAccessUsage, isMac, rawSection, rawTab]);
+  }, [canAccessBilling, canAccessUsage, intranet, isMac, rawSection, rawTab]);
   const previousTabRef = useRef(activeTab);
   useEffect(() => {
     if (rawTab !== 'task-management') return;
@@ -412,6 +416,7 @@ function SettingsViewContent() {
     () =>
       TAB_IDS.filter(
         (tabId) =>
+          !isIntranetHiddenSettingsTab(tabId) &&
           (isMac || tabId !== 'agent-island') &&
           (canAccessBilling || tabId !== 'billing') &&
           (canAccessUsage || tabId !== 'usage'),
@@ -470,7 +475,9 @@ function SettingsViewContent() {
   const requestedEntry = selectedPluginPage
     ? pluginSearchDocuments.find(document => document.page.id === selectedPluginPage.id && document.entry.id === rawSection)?.entry ?? null
     : resolveSettingsSearchEntry(activeTab, searchParams.get('section'));
-  const searchEntry = piExtensionsPanelOpen || memoryPanelOpen || (requestedEntry?.isVisible && !requestedEntry.isVisible(searchContext))
+  const hiddenSearchEntry = intranet && (requestedEntry?.targetId === generalSettings.user.targetId ||
+    (requestedEntry?.tab === 'remote-control' && requestedEntry.targetId !== localAgentSettings.connections.targetId));
+  const searchEntry = hiddenSearchEntry || piExtensionsPanelOpen || memoryPanelOpen || (requestedEntry?.isVisible && !requestedEntry.isVisible(searchContext))
     ? null : requestedEntry;
   const searchNavigation = useMemo(() => ({ entry: searchEntry, activation: searchActivation }), [searchEntry, searchActivation]);
   useSettingsSectionTarget(searchEntry?.targetId ?? null, contentScrollRef, searchParams.toString() + ':' + searchActivation, searchEntry?.fallbackTargetId);
@@ -494,6 +501,8 @@ function SettingsViewContent() {
             requestedQuery={searchParams.get('query') ?? ''}
             tabIds={visibleTabIds}
             searchContext={searchContext}
+            allowSearchEntry={intranet ? entry => entry.targetId !== generalSettings.user.targetId &&
+              (entry.tab !== 'remote-control' || entry.targetId === localAgentSettings.connections.targetId) : undefined}
             activeTab={activeTab === 'model-groups' ? 'providers' : activeTab}
             activePanelId={piExtensionsPanelOpen ? piPanelId : undefined}
             onSelectTab={handleSelectSidebarTab}
@@ -534,9 +543,11 @@ function SettingsViewContent() {
                 aria-labelledby="settings-tab-general"
                 className="flex flex-col gap-9"
               >
-                <section id={generalSettings.user.targetId} aria-label={t(generalSettings.user.titleKey)}>
-                  <UserProfileCard />
-                </section>
+                {!intranet && (
+                  <section id={generalSettings.user.targetId} aria-label={t(generalSettings.user.titleKey)}>
+                    <UserProfileCard />
+                  </section>
+                )}
 
                 <section id={generalSettings.language.targetId} aria-label={t(generalSettings.language.titleKey)}>
                   <LanguageSection />
@@ -776,9 +787,11 @@ function SettingsViewContent() {
               >
                 <section aria-label={t(localAgentSettings.connections.sectionKey)}>
                   <SettingsPageScope>
-                    <RemoteControlSection>
-                      <LocalAgentSection />
-                    </RemoteControlSection>
+                    {intranet ? <LocalAgentSection /> : (
+                      <RemoteControlSection>
+                        <LocalAgentSection />
+                      </RemoteControlSection>
+                    )}
                   </SettingsPageScope>
                 </section>
               </div>

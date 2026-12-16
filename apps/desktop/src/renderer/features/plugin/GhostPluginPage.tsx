@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useUninstallPlugin } from './lib/useUninstallPlugin';
 import { CatalogDeviceScope, type CatalogDeviceControl } from './useCatalogDevice';
 import { RemotePluginCatalogSource } from './RemotePluginCatalogSource';
@@ -379,6 +380,7 @@ function readIgnoredRound(storageKey: string): string {
 
 export function GhostPluginPage(props: { embedded?: boolean; active?: boolean; onSelectCatalogTab?: (tab: 'plugins' | 'skills') => void } = {}) {
   const [searchParams, setSearchParams] = useSearchParams();
+  if (isRendererIntranetEdition()) return <LocalPluginCatalogSource {...props} />;
   const snapshotId = searchParams.get('share');
   const closeShare = (ghost?: InstalledGhost) => {
     const next = new URLSearchParams(searchParams); next.delete('share');
@@ -438,6 +440,7 @@ function LocalPluginCatalogSource({
   onSelectCatalogTab?: (tab: 'plugins' | 'skills') => void;
 } = {}) {
   const { i18n, t } = useTranslation();
+  const intranet = isRendererIntranetEdition();
   const marketLocale = resolveSystemLocale(i18n.resolvedLanguage ?? i18n.language);
   const navigate = useNavigate();
   const location = useLocation();
@@ -474,7 +477,7 @@ function LocalPluginCatalogSource({
     getPendingPluginSuggestion,
   );
   const recommendation =
-    pendingRecommendation?.nonce === recommendationNonce &&
+    !intranet && pendingRecommendation?.nonce === recommendationNonce &&
     pendingRecommendation.ownerId === dataOwnerId
       ? pendingRecommendation
       : null;
@@ -544,7 +547,7 @@ function LocalPluginCatalogSource({
       </Button>
     </div>
   ) : null;
-  const showEnterprise = user?.membershipKind === 'org';
+  const showEnterprise = !intranet && user?.membershipKind === 'org';
   const contributor = mode === 'cloud' && (user?.membershipKind === 'personal' || user?.membershipKind === 'org');
   const ghosts = useInstalledGhosts();
   useMainViewVisibilityRevision();
@@ -565,7 +568,8 @@ function LocalPluginCatalogSource({
   const catalogMemoryRef = useRef(catalogMemory);
   catalogMemoryRef.current = catalogMemory;
   const [query, setQuery] = usePluginCatalogState(catalogMemory, 'query');
-  const [catalogTab, setCatalogTab] = usePluginCatalogState(catalogMemory, 'catalogTab');
+  const [savedCatalogTab, setCatalogTab] = usePluginCatalogState(catalogMemory, 'catalogTab');
+  const catalogTab = intranet ? 'installed' : savedCatalogTab;
   const [installedLimit, setInstalledLimit] = usePluginCatalogState(catalogMemory, 'installedLimit');
   const [marketTotal, setMarketTotal] = usePluginCatalogState(catalogMemory, 'marketTotal');
   const [catalogRevision, setCatalogRevision] = usePluginCatalogState(catalogMemory, 'catalogRevision');
@@ -577,6 +581,7 @@ function LocalPluginCatalogSource({
   const secondaryTabs = useRef<HTMLDivElement>(null);
   const installedSentinel = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (intranet) return;
     let current = true;
     void (async () => {
       try {
@@ -588,8 +593,9 @@ function LocalPluginCatalogSource({
       } catch { if (current) { setTodayPool([]); setTodayLoaded(true); } }
     })();
     return () => { current = false; };
-  }, [catalogMemory]);
-  const [marketSnapshot, setMarketSnapshot] = usePluginCatalogState(catalogMemory, 'snapshot');
+  }, [catalogMemory, intranet]);
+  const [savedMarketSnapshot, setMarketSnapshot] = usePluginCatalogState(catalogMemory, 'snapshot');
+  const marketSnapshot = intranet ? null : savedMarketSnapshot;
   const [openPanelId, setOpenPanelId] = useState<string | null>(null);
   const [panelActivation, setPanelActivation] = useState<ReturnType<typeof capturePluginViewIntent>>();
   const panelOwnerKey = ghostWebviewOwnerKey(mode, dataOwnerId);
@@ -628,6 +634,7 @@ function LocalPluginCatalogSource({
     return () => document.removeEventListener('scroll', onScroll, true);
   }, []);
   const prefetchMarketDetail = useCallback((item: PluginMarketItem, isCurrent: () => boolean) => {
+    if (isRendererIntranetEdition()) return;
     const scrollStamp = lastDetailScrollRef.current;
     if (Date.now() - scrollStamp < 250) return;
     const fields = marketDetailFields(item);
@@ -641,7 +648,7 @@ function LocalPluginCatalogSource({
   const contributionView = useRef({ key: contributionViewKey, token: {} });
   if (contributionView.current.key !== contributionViewKey)
     contributionView.current = { key: contributionViewKey, token: {} };
-  const pluginCatalogVisible = marketDetail === null && selectedId === null && !searchParams.has('myPlugins') && !searchParams.has('share');
+  const pluginCatalogVisible = marketDetail === null && selectedId === null && (intranet || (!searchParams.has('myPlugins') && !searchParams.has('share')));
   const {
     listRef: pluginCatalogListRef,
     onListScroll: onPluginCatalogScroll,
@@ -682,6 +689,7 @@ function LocalPluginCatalogSource({
     useState<LegacyGhostRecoveryStatus | null>(null);
   const [legacyRecoveryRetrying, setLegacyRecoveryRetrying] = useState(false);
   const refreshMarket = useCallback(async (preserveOnError = false, background = false, renewIcons = false) => {
+    if (isRendererIntranetEdition()) return;
     installedGhostMarketKeyRef.current = installedGhostMarketKeyFor(readInstalledGhostsSnapshot());
     const requestId = ++marketRefreshRequestRef.current;
     const owner = contributionOwnerRef.current;
@@ -725,6 +733,7 @@ function LocalPluginCatalogSource({
   }, [refreshMarket]);
   usePluginMarketForegroundRefresh(refreshMarketOnForeground, lastMarketRefreshAtRef);
   useEffect(() => {
+    if (isRendererIntranetEdition()) return;
     return window.electronAPI.pluginMarket.onUpdateConsentHoldsChanged(() => {
       void refreshMarket(true).catch(() => undefined);
     });
@@ -1540,6 +1549,7 @@ function LocalPluginCatalogSource({
       item: PluginMarketItem | string, source: PluginMarketInstallEntry,
       preferInstalled = false, navigation: 'catalog' | 'detail' | 'back' = 'catalog',
     ) => {
+      if (isRendererIntranetEdition()) return;
       if (navigation !== 'back' && marketBusyLockRef.current) return;
       const pluginId = typeof item === 'string' ? item : item.pluginId;
       if (navigation === 'catalog') {
@@ -1657,7 +1667,7 @@ function LocalPluginCatalogSource({
     marketLocale,
     async () => {
       const memory = catalogMemoryRef.current;
-      if (memory.localeReady) return;
+      if (isRendererIntranetEdition() || memory.localeReady) return;
       await window.electronAPI.setApplicationMenuLocale(marketLocale);
       if (catalogMemoryRef.current !== memory) return;
       await memory.snapshotFlight?.catch(() => undefined);
@@ -1845,6 +1855,7 @@ function LocalPluginCatalogSource({
   }, [catalogOwnerKey, detailCache, guidedEntry, marketDetail, marketDetailError, marketDetailRefreshing, runMarketInstallFlow, t]);
   const handleInstallMarketItem = useCallback(
     async (item: PluginMarketItem | string, installSource: PluginMarketInstallEntry) => {
+      if (isRendererIntranetEdition()) return;
       const pluginId = typeof item === 'string' ? item : item.pluginId;
       const marketBusyLease = acquireMarketBusy(pluginId);
       if (!marketBusyLease) return;
@@ -1934,14 +1945,14 @@ function LocalPluginCatalogSource({
     await handleInstallMarketItem(target.marketId, 'retired_feature_replacement');
   };
 
-  const showMyPlugins = searchParams.has('myPlugins');
+  const showMyPlugins = !intranet && searchParams.has('myPlugins');
   useEffect(() => {
     if (!searchParams.has('contributionChild') && !searchParams.has('contributionTransfer')) return;
     const next = new URLSearchParams(searchParams); next.delete('contributionChild'); next.delete('contributionTransfer');
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
   const contributionUnavailableKey = localPublishingUnavailableKey(selectedGhost, selectedMarketInstall);
-  const showLocalPublishing = selectedGhost?.publishingSource?.kind === 'local' && !contributionUnavailableKey;
+  const showLocalPublishing = !intranet && selectedGhost?.publishingSource?.kind === 'local' && !contributionUnavailableKey;
   useEffect(() => {
     if (showMyPlugins) { setSelectedId(null); setMarketDetail(null); }
   }, [showMyPlugins]);
@@ -2202,7 +2213,7 @@ function LocalPluginCatalogSource({
       enabledOverride: selectedGhost ? effectiveEnabled(installedGhostStoragePart(selectedGhost), selectedGhost.enabled) : undefined,
       backLabel: relatedMarketTrail.current.items.length ? t('settings.back') : undefined,
       onBack: backFromSelectedDetail,
-      relatedCatalog,
+      relatedCatalog: intranet ? undefined : relatedCatalog,
       onOpenRelated: item => {
         if (marketBusyLockRef.current) return;
         relatedMarketTrail.current.items.push({ installedId: selectedDetail.id });
@@ -2259,11 +2270,11 @@ function LocalPluginCatalogSource({
             }}
           />
         )}
-        <AddMarketplaceDialog
+        {!intranet && <AddMarketplaceDialog
           open={addMarketplaceOpen}
           onOpenChange={setAddMarketplaceOpen}
           onSourcesChanged={() => { setCatalogRevision(value => value + 1); void refreshMarket(); }}
-        />
+        />}
         {updateRows ? (
           <UpdateAllDialog
             open={updateDialogOpen}
@@ -2296,14 +2307,14 @@ function LocalPluginCatalogSource({
           />,
         },
         notice: recommendationNotice,
-        publication: { onClick: () => openMyPlugins(), unreadTone: unreadReviewTone },
+        publication: intranet ? undefined : { onClick: () => openMyPlugins(), unreadTone: unreadReviewTone },
         headerActions: <GhostPluginActions
           onInstall={() => void handleInstall()}
-          onInstallGithubRelease={() => setGithubInstallOwner(contributionOwner)}
+          onInstallGithubRelease={intranet ? undefined : () => setGithubInstallOwner(contributionOwner)}
           onCreateWithCindy={handleCreateWithCindy}
-          onAddMarketplace={() => setAddMarketplaceOpen(true)}
+          onAddMarketplace={intranet ? undefined : () => setAddMarketplaceOpen(true)}
         />,
-        recommendations: !todayLoaded || todayItems.length === 3 ? {
+        recommendations: !intranet && (!todayLoaded || todayItems.length === 3) ? {
           loading: !todayLoaded,
           items: todayItems,
           order: catalogMemory.recommendationOrder,
@@ -2463,7 +2474,7 @@ function LocalPluginCatalogSource({
             <p className="text-13 text-[var(--text-secondary)]">{t('settings.ghosts.page.emptyFiltered')}</p>
           </div>
         ) : undefined,
-        market: {
+        market: intranet ? undefined : {
           cacheRef: browserCache,
           ownerKey: catalogOwnerKey,
           iconCache: catalogMemory.marketIcons,

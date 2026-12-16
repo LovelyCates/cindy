@@ -1,4 +1,7 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { i18nReady } from './i18n';
+
+if (isRendererIntranetEdition()) document.documentElement.dataset.cindyEdition = 'intranet';
 
 const urlParams = new URLSearchParams(window.location.search);
 const view = urlParams.get('view');
@@ -17,7 +20,9 @@ const isQuotaTray = urlParams.get('quotaTray') === '1';
 
 void i18nReady
   .then(() =>
-    isVoiceInputOverlayView
+    isRendererIntranetEdition() && (isCloudLoginWindow || isRemoteDesktopViewer || isDeviceTerminal)
+      ? undefined
+      : isVoiceInputOverlayView
       ? import('./voice-input-overlay-entry')
       : isCloudLoginWindow
       ? import('./cloud-login-entry')

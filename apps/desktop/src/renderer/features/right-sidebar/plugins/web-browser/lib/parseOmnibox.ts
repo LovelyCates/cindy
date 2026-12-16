@@ -1,4 +1,8 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
+
 const SEARCH_URL_TEMPLATE = 'https://www.google.com/search?q=';
+/** Intranet edition: plain text never becomes a public web-search navigation. */
+const INTRANET_NO_SEARCH_TARGET = 'about:blank';
 
 const KNOWN_SCHEMES = ['http://', 'https://', 'about:', 'file://', 'ftp://', 'data:'];
 
@@ -24,19 +28,20 @@ export function parseOmnibox(input: string, options: ParseOmniboxOptions = {}): 
     return localFileUrl;
   }
 
+  const intranet = isRendererIntranetEdition();
   if (options.ctrlEnter && looksLikeBareSingleLabel(trimmed)) {
-    return `https://www.${trimmed}.com`;
+    return intranet ? INTRANET_NO_SEARCH_TARGET : `https://www.${trimmed}.com`;
   }
 
   if (/\s/.test(trimmed)) {
-    return SEARCH_URL_TEMPLATE + encodeURIComponent(trimmed);
+    return intranet ? INTRANET_NO_SEARCH_TARGET : SEARCH_URL_TEMPLATE + encodeURIComponent(trimmed);
   }
 
   if (looksLikeHost(trimmed)) {
     return 'https://' + trimmed;
   }
 
-  return SEARCH_URL_TEMPLATE + encodeURIComponent(trimmed);
+  return intranet ? INTRANET_NO_SEARCH_TARGET : SEARCH_URL_TEMPLATE + encodeURIComponent(trimmed);
 }
 
 function hasControlChar(s: string): boolean {

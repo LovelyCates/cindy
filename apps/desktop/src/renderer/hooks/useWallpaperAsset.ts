@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WallpaperId } from '@/../shared/appearanceSettings';
 import type { DownloadRetryReason } from '@/../shared/downloadProgress';
@@ -21,7 +22,7 @@ export function useWallpaperAsset(id: WallpaperId, kind: 'image' | 'video', enab
   const entry = isCdnWallpaper(id) ? manifest[id] : null;
   const videoBytes = entry && 'bytes' in entry && typeof entry.bytes === 'number' ? entry.bytes : 0;
   const total = kind === 'image' ? (entry?.image.bytes ?? 0) : videoBytes;
-  const active = enabled && total > 0;
+  const active = !isRendererIntranetEdition() && enabled && total > 0;
   const url = readyUrls.current.get(key) ?? (state?.key === key ? state.url : null);
   const failed = active && !url && state?.key === key && state.status === 'failed';
   const bridge = window.electronAPI?.appearanceSettings;

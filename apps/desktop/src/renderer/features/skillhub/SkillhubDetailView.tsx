@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { pickFileIcon } from '@/components/ui/file-type-icon';
 import { Button } from '@/components/ui/button';
 
@@ -1007,7 +1008,7 @@ export function SkillhubDetailView({ entryOverride, renderNavigation, onUninstal
   );
   const [publishTargetLoading, setPublishTargetLoading] = useState(false);
   const [infoFetchTrigger, setInfoFetchTrigger] = useState(0);
-  const { comparison: publishComparison, refresh: comparisonRefresh } = useSkillPublishComparison(!target && infoResult?.isCreator === true ? entry : null);
+  const { comparison: publishComparison, refresh: comparisonRefresh } = useSkillPublishComparison(!isRendererIntranetEdition() && !target && infoResult?.isCreator === true ? entry : null);
 
   const entryInfoKey = entryMarketName ? `${entryCatalogScope ?? 'default'}:${entryMarketName}` : null;
   const { result: scanResult, setResult: setScanResult } = usePublicationFeedback(entryInfoKey);
@@ -1067,7 +1068,7 @@ export function SkillhubDetailView({ entryOverride, renderNavigation, onUninstal
     return { info, liveScanStatus: null };
   }, [target === null, api]);
 
-  const remoteInfoName = isSkill ? (entryMarketName ?? null) : null;
+  const remoteInfoName = !isRendererIntranetEdition() && isSkill ? (entryMarketName ?? null) : null;
   const remoteInfoRequest = useMemo(() => {
     if (!remoteInfoName) return null;
     return { name: remoteInfoName, catalogScope: entryCatalogScope, refreshKey: infoFetchTrigger, comparisonRefresh };
@@ -1236,7 +1237,7 @@ export function SkillhubDetailView({ entryOverride, renderNavigation, onUninstal
     ),
     [detailState, registryEntry, localFolderHash, publishedStatus, identityPolicy.canWrite, entry?.builtIn, publishDetailState, publishComparison, target === null],
   );
-  const detailAction = detailActionState?.status ?? null;
+  const detailAction = isRendererIntranetEdition() ? null : detailActionState?.status ?? null;
   const isOutdated = detailActionState?.isOutdated ?? false;
   const isMineDirty = detailActionState?.isMineDirty ?? false;
   const showForeignDirtyBanner = detailActionState?.showForeignDirtyBanner ?? false;
@@ -1265,7 +1266,7 @@ export function SkillhubDetailView({ entryOverride, renderNavigation, onUninstal
   const { confirm } = useConfirmDialog();
 
   const openPublish = useCallback(async () => {
-    if (target || entry?.kind !== 'skill' || entry.builtIn || !identityPolicy.canWrite) return;
+    if (isRendererIntranetEdition() || target || entry?.kind !== 'skill' || entry.builtIn || !identityPolicy.canWrite) return;
 
     if (isPublishedReviewing) {
       const shouldProceed = await confirm({
@@ -2209,7 +2210,7 @@ export function SkillhubDetailView({ entryOverride, renderNavigation, onUninstal
         )}
       </SkillDetailColumns>
 
-      {isSkill && entry && (
+      {!isRendererIntranetEdition() && isSkill && entry && (
         <PublishDialog
           open={publishOpen}
           onOpenChange={setPublishOpen}

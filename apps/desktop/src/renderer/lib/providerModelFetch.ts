@@ -13,6 +13,7 @@ import {
   type ProviderModelRouteConfig,
   type ProviderWireProtocol,
 } from '@cindy/model-providers';
+import { intranetProviderUrlsRejection } from './intranetEdition';
 
 export type CustomProviderAuthMode = 'apiKey' | 'oauth' | 'none';
 
@@ -110,6 +111,7 @@ export function areProviderRequestUrlsAllowed(
   baseUrl: string,
   modelsUrl?: string,
 ): boolean {
+  if (intranetProviderUrlsRejection([baseUrl, modelsUrl])) return false;
   if (authMode !== 'none') return true;
   return (
     isLoopbackProviderUrl(baseUrl.trim()) &&

@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import {
   useEffect,
   useLayoutEffect,
@@ -80,6 +81,8 @@ import { canResumePendingConsent, makeConsentStamp, type ConsentStamp } from './
 import { getSsoOrgHistory } from '@/state/ssoOrgHistory';
 import appI18n from 'i18next';
 
+import { useAuth } from '@/contexts/AuthContext';
+
 const REGION_PILL_KEY: Partial<Record<typeof CURRENT_CINDY_REGION, string>> = {
   cn: 'login.regionPill.cn',
   dev: 'login.regionPill.dev',
@@ -87,7 +90,42 @@ const REGION_PILL_KEY: Partial<Record<typeof CURRENT_CINDY_REGION, string>> = {
 
 const log = createLogger('LoginPage');
 
-export function LoginPage({
+export function LoginPage(props: Parameters<typeof CloudLoginPage>[0]) {
+  return isRendererIntranetEdition() ? <IntranetLocalEntry /> : <CloudLoginPage {...props} />;
+}
+
+function IntranetLocalEntry() {
+  const { t } = useTranslation();
+  const { enterLocalMode } = useAuth();
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const open = async () => {
+    if (!enterLocalMode || pending) return;
+    setPending(true);
+    setFailed(false);
+    try {
+      await enterLocalMode();
+    } catch (error) {
+      log.warn('Could not enter local mode', error);
+      setFailed(true);
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <main className="flex h-full flex-col items-center justify-center gap-3">
+      <button type="button" disabled={pending || !enterLocalMode} onClick={() => void open()}
+        className="rounded-lg bg-[var(--surface-hover)] px-4 py-2 font-medium disabled:opacity-50">
+        {t(pending ? 'login.localModeOpening' : 'login.localModeEntry')}
+      </button>
+      {failed && <p role="alert">{t('login.retry')}</p>}
+    </main>
+  );
+}
+
+function CloudLoginPage({
   intent = 'sign-in',
   onClose,
 }: {

@@ -1,3 +1,4 @@
+import { isRendererIntranetEdition } from '@/lib/intranetEdition';
 import { CHROME_ACTIONS_MAC_RIGHT_EDGE } from './chromeActionsGeometry';
 import { useRightSidebarMaximizeEscape } from './useRightSidebarMaximizeEscape';
 import { useRememberedPluginMaximize } from './useRememberedPluginMaximize';
@@ -913,24 +914,29 @@ export function MainLayout() {
         return;
       }
       if (payload.type === 'provider-share-join') {
+        if (isRendererIntranetEdition()) return;
         requestProviderShareJoin(payload.link);
         return;
       }
       if (payload.type === 'shared-task-join') {
+        if (isRendererIntranetEdition()) return;
         setSharedTaskInvitation({ link: payload.link ?? buildSharedTaskInvitationLink(payload.invitation, payload.server), id: ++invitationSequence.current });
         return;
       }
       if (payload.type === 'local-plugin-share') {
+        if (isRendererIntranetEdition()) return;
         navigate(`/plugins?share=${encodeURIComponent(payload.snapshotId)}`);
         return;
       }
       if (payload.type === 'plugin') {
+        if (isRendererIntranetEdition()) return;
         navigate(`/plugins?market=${encodeURIComponent(payload.pluginId)}`, {
           state: { pluginInstallEntry: { pluginId: payload.pluginId, source: 'market_share', dataOwnerId, dataOwnerGeneration } },
         });
         return;
       }
       if (payload.type === 'gift-card') {
+        if (isRendererIntranetEdition()) return;
         if (!canRedeemGiftCardRef.current) {
           toast.error(t('billing.giftCard.errors.personalRequired'));
           return;
@@ -997,6 +1003,7 @@ export function MainLayout() {
         return;
       }
       if (payload.type === 'device-management') {
+        if (isRendererIntranetEdition()) return;
         if (authMode === 'cloud') openDeviceStatusModal({ tab: 'devices' });
         else navigate('/settings?tab=remote-control');
         return;
@@ -1039,6 +1046,7 @@ export function MainLayout() {
         return;
       }
       if (payload.type === 'gift-card') {
+        if (isRendererIntranetEdition()) return;
         void pullChatInvitations();
         return;
       }
