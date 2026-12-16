@@ -1,4 +1,5 @@
-import type { ProviderModelDiscoveryFailure } from '@cindy/model-providers';
+import { isIntranetEdition, validateIntranetModelOrServiceUrl } from '../../../../../packages/intranet-edition/src/contracts.js';
+import { storedCustomProviderId, type CustomProviderConfig, type ProviderModelDiscoveryFailure } from '@cindy/model-providers';
 import { isIpcError } from '../../shared/ipc-errors.js';
 import { throwIpcError } from '../utils/ipcValidate.js';
 import {
@@ -15,6 +16,7 @@ import {
 export interface ProviderModelRefreshPorts {
   refreshBuiltinModels(providerId: BuiltinRefreshableProviderId): Promise<void>;
   requestModelsAutoRefresh(trigger: ProviderModelAutoRefreshRendererTrigger): Promise<void>;
+  readCustomProvider?(providerId: string): Promise<CustomProviderConfig | null>;
   rediscoverModels(providerId: string): Promise<ProviderModelDiscoveryFailure | null>;
 }
 
@@ -68,6 +70,22 @@ export function createProviderModelRefreshCore(deps: ProviderModelRefreshPorts, 
   async function rediscover(input: unknown) {
     if (typeof input !== 'string' || !input) throwIpcError('INVALID_PARAMS', 'providerId required');
     const providerId = input;
+    if (isIntranetEdition()) {
+      if (isBuiltinRefreshableProviderId(providerId)) return { ok: true };
+      const read = deps.readCustomProvider ?? (await import('../maker-host/custom-provider-store.js')).getCustomProvider;
+      const config = await read(storedCustomProviderId(providerId));
+      if (!config || config.auth?.method === 'oauth') {
+        throwIpcError('INVALID_PARAMS', 'An intranet API provider is required');
+      }
+      for (const runtime of Object.values(config.runtimes)) {
+        if (!runtime) continue;
+        for (const url of [runtime.baseUrl, runtime.modelsUrl, ...runtime.models.map(model => model.route?.baseUrl)]) {
+          if (url === undefined) continue;
+          const allowed = validateIntranetModelOrServiceUrl(url);
+          if (!allowed.ok) throwIpcError('INVALID_PARAMS', allowed.reason);
+        }
+      }
+    }
     let failure: ProviderModelDiscoveryFailure | null;
     try {
       if (isBuiltinRefreshableProviderId(providerId)) {

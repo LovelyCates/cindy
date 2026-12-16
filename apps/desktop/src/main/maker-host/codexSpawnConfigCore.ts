@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '../../../../../packages/intranet-edition/src/contracts.js';
 import { promises as fs } from 'node:fs';
 import { prepareCodexDesktopInputRules } from './codexDesktopInputRules.js';
 import type { AgentDeps } from '@cindy/maker-core';
@@ -338,6 +339,7 @@ export function createCodexSpawnConfig(ports: {
             ...customContextCatalogArgs,
             ...buildCodexProxySpawnArgs(endpoint, authInjection),
             ...codexCustomProviderSpawn.extraArgs,
+            ...(isIntranetEdition() ? ['-c', 'check_for_update_on_startup=false', '-c', 'analytics.enabled=false', '-c', 'web_search="disabled"'] : []),
           ],
           extraEnv: { ...mcpExtraEnv, ...codexCustomProviderSpawn.extraEnv },
           ...(smartSubagentConfig
@@ -347,7 +349,7 @@ export function createCodexSpawnConfig(ports: {
           contextProviderModels,
           codexProxyActive: ready,
           codexDefaultModelProviderId: CODEX_GATEWAY_PROVIDER_ID,
-          codexOpenAiWebSocketsEnabled: useOAuthBearer && ready,
+          codexOpenAiWebSocketsEnabled: !isIntranetEdition() && useOAuthBearer && ready,
           codexSubagentRoutingProfile,
           ...(smartSubagentConfig
             ? { codexSubagentRoutingSignature: smartSubagentConfig.routingSignature }
