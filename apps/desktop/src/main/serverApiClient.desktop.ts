@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { net } from 'electron';
 import * as authManager from './authManager.js';
 import { getResolvedMainLocale } from './i18n.desktop.js';
@@ -10,7 +11,7 @@ export { ServerApiError } from './serverApiClient.js';
 export type { ApiFetchOptions } from './serverApiClient.js';
 
 export const serverApiFetch = createCreditUsageRateLimitFetch(createServerApiClient({
-  fetch: (url, init) => net.fetch(url instanceof URL ? url.href : url, init),
+  fetch: (url, init) => isIntranetEdition() ? Promise.reject(new Error('CLOUD_DISABLED')) : net.fetch(url instanceof URL ? url.href : url, init),
   auth: authManager,
   locale: () => getResolvedMainLocale(),
   log: createLogger('serverApiClient'),

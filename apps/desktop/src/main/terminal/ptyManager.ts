@@ -1,3 +1,5 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
+import { buildRoleEnvironment } from '@cindy/intranet-edition/split-proxy';
 import { StringDecoder } from 'node:string_decoder';
 import { randomUUID } from 'node:crypto';
 import type { IPty, IPtyForkOptions, IWindowsPtyForkOptions } from 'node-pty';
@@ -382,7 +384,7 @@ export class PtyManager<Owner extends PtyOwner = WebContents> {
     const resolved = program ? { id: 'program' as const, ...program, displayName: 'Program' }
       : resolveShellForCreate(opts.shellPref ?? null);
 
-    const env: Record<string, string> = {};
+    let env: Record<string, string> = {};
     for (const [k, v] of Object.entries(opts.inheritEnv === false ? {} : process.env)) {
       if (typeof v === 'string') env[k] = v;
     }
@@ -394,6 +396,7 @@ export class PtyManager<Owner extends PtyOwner = WebContents> {
       }
     }
     for (const k of ENV_KEYS_TO_STRIP) delete env[k];
+    if (isIntranetEdition()) env = buildRoleEnvironment('tool', env);
     env.TERM = TERMINAL_NAME;
 
     const spawnOpts: IPtyForkOptions | IWindowsPtyForkOptions =

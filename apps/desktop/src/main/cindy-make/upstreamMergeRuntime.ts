@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import path from 'node:path';
 import { existsSync } from 'node:fs';
 import { app, net } from 'electron';
@@ -149,6 +150,7 @@ async function recoverAppliedMergeReceipt(
 }
 
 export function configureUpstreamMerge(isRunning: (id: string) => boolean): void {
+  if (isIntranetEdition()) return;
   const userData = app.getPath('userData');
   const root = makeSourceRoot(userData);
   const stateFile = path.join(root, 'upstream-merge.json');
@@ -407,6 +409,7 @@ export function configureUpstreamMerge(isRunning: (id: string) => boolean): void
 }
 
 export async function actUpstreamMerge(raw: unknown): Promise<CindyMakeMergeState | undefined> {
+  if (isIntranetEdition()) return undefined;
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throwIpcError('INVALID_PARAMS', 'Invalid upstream merge request');
   const { action, createOptions, operationId } = raw as Record<string, unknown>;

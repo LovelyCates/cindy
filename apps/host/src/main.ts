@@ -1,3 +1,6 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
+import { initializeLocalProfile, intranetUserDataDir } from '@cindy/intranet-edition/local-bootstrap';
+import { isolateControlEnvironment } from '@cindy/intranet-edition/split-proxy';
 import './boot-env.js';
 import './boot-settings.js';
 import { createHostOfficialModelPages } from './plugins/official-model-pages.js';
@@ -496,6 +499,11 @@ function parsePermissionMode(value: unknown): PermissionMode | undefined {
 }
 
 const command = process.argv[2];
+if (isIntranetEdition()) {
+  isolateControlEnvironment(process.env);
+  process.env.CINDY_HOST_DATA_DIR = intranetUserDataDir(resolveHostAppDataDir());
+  if (command === 'login') throw new Error('INTRANET_ACCOUNT_DISABLED');
+}
 const remoteUsage = 'remote [status|enable|disable|revoke <device-id>|agent-net-on|agent-net-off|rejoin|ssh-access [status|on|off|default]|ssh-key add <public-key-file> [label]|ssh-key remove <SHA256:fingerprint>]';
 const usage = `cindy-host [serve|login [--region=cn|global] [--org=<domain-or-id>] [--method=<id>]|open|status [--json]|pi [status|check|install --source=official|upstream --version=<semver>]|migration-preflight <profile-directory>|${remoteUsage}|telegram [list|connect <telegram-user-id>|online|offline|remove|official]|feishu [list|connect <feishu|lark> <app-id>|remove|reconnect|official]|discord [list|connect <discord-user-id>|remove|reconnect|official]|stop]`;
 
@@ -542,7 +550,7 @@ try {
   console.error(`cindy-host: ${error instanceof Error ? error.message : String(error)}`);
   process.exit(1);
 }
-const proxyWarmup = command === undefined || command === 'serve' || command === 'login' || command === 'pi'
+const proxyWarmup = !isIntranetEdition() && (command === undefined || command === 'serve' || command === 'login' || command === 'pi')
   ? startHostSystemProxySettings().catch((error: unknown) => {
     console.warn('[host] system proxy warmup failed:', error instanceof Error ? error.name : 'UnknownError');
   }) : undefined;
@@ -738,6 +746,7 @@ if (managedPhase === 'preflight') {
   process.exit(1);
 }
 cutoverSignal = profileOccupancy.signal;
+if (isIntranetEdition()) initializeLocalProfile(profileDir);
 initLogger({ userDataDir: profileDir, isPackaged: true, logDir: path.join(profileDir, 'logs') });
 setCcDebugTailingEnabled(process.env.XDT_CC_DEBUG_NET === '1');
 const instanceId = randomUUID();
@@ -1398,6 +1407,7 @@ async function ensureRuntime(ownerId: string): Promise<void> {
   }
 
   const localOwner = ownerId === LOCAL_PROFILE_DATA_OWNER_ID;
+  if (isIntranetEdition() && !localOwner) throw new Error('INTRANET_OWNER_REQUIRED');
   if (!currentSessionToken && !localOwner) {
     const state = await readAdoptedSessionState({
       userDataDir: dataDir,
@@ -1502,7 +1512,7 @@ async function ensureRuntime(ownerId: string): Promise<void> {
   const providerSecrets = providerConfig.builtinStore;
   const modelKeyWriter = providerConfig.builtinApiKeyWriter(ownerId);
   modelAccess = createHostModelAccess({ ownerId, region: (account.realm ?? resolveHostRegion()) as 'cn' | 'global',
-    cloudAuthenticated: !localOwner,
+    cloudAuthenticated: !isIntranetEdition() && !localOwner,
     readKey: () => providerSecrets.get('xd'),
     writeKey: value => {
       const check = modelOperation.current();
@@ -6222,7 +6232,10 @@ server.listen(PORT, '127.0.0.1', async () => {
     void cleanExpiredSessionImageTransfers(dataDir).catch(() => hostLog.warn('Image transfer cleanup deferred'));
     if (localModeCutover && localAdmission && hasLocalModeTransition(localAdmission.profile)) await localModeCutover.recover();
     const startLocal = !!localAdmission && readsLocalStartup(dataDir, localAdmission);
-    const resolved = await resolveHostStartupOwner({
+    if (isIntranetEdition() && localAdmission && !startLocal) throw new Error('INTRANET_PROFILE_RECOVERY_REQUIRED');
+    const resolved = isIntranetEdition() && !localAdmission
+      ? { mode: 'local' as const, ownerId: LOCAL_PROFILE_DATA_OWNER_ID }
+      : await resolveHostStartupOwner({
       ...(startLocal && localAdmission ? { localAdmission } : {}),
       explicitOwner: owner ?? undefined,
       userDataDir: dataDir,

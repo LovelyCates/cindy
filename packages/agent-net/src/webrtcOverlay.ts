@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 export const AGENT_NET_WEBRTC_CAPABILITY = 'webrtc-datagram-v1';
 export const AGENT_NET_WEBRTC_RESPONDER_CAPABILITY = 'webrtc-responder-v1';
 export const AGENT_NET_WEBRTC_CHANNEL_LABEL = 'agent-net-v1';
@@ -25,7 +26,7 @@ export interface AgentNetIceServer {
   credential?: string;
 }
 
-export const DEFAULT_CLOUDFLARE_STUN_SERVERS: readonly AgentNetIceServer[] = Object.freeze([
+export const DEFAULT_CLOUDFLARE_STUN_SERVERS: readonly AgentNetIceServer[] = Object.freeze(isIntranetEdition() ? [] : [
   Object.freeze({ urls: ['stun:stun.cloudflare.com:3478'] }),
 ]);
 

@@ -1,3 +1,5 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
+import { assertIntranetTarget } from '@cindy/intranet-edition/split-proxy';
 import {
   createEnvOutboundProxyResolver,
   hasProxyEnvConfig,
@@ -263,6 +265,10 @@ export function createOutboundProxyResolver(ports: OutboundProxyResolverPorts) {
   }
 
   const resolveDesktopOutboundProxy: OutboundProxyResolver = async (upstreamUrl) => {
+    if (isIntranetEdition()) {
+      assertIntranetTarget(upstreamUrl);
+      return null;
+    }
     if (hasProxyEnvConfig()) {
       const fromEnv = envResolver(upstreamUrl);
       logIfChanged(upstreamUrl, 'env', fromEnv);

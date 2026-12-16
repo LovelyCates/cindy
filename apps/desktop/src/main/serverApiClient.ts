@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { retryAfterDeadline } from '@cindy/auth-client';
 import { requestErrorMessage } from './requestErrorMessage.js';
 import type { createLogger } from './logger.js';
@@ -294,6 +295,7 @@ function isTransientGatewayResponse<T>(result: RawResponse<T>): boolean {
 }
 
 async function serverApiFetch<T>(apiPath: string, opts: ApiFetchOptions): Promise<T> {
+  if (isIntranetEdition()) throw new ServerApiError('UNSUPPORTED_CAPABILITY', 0, 'Cloud service disabled');
   const maxTransientRetries = Math.min(1, Math.max(0, Math.floor(opts.transientGatewayRetries ?? 0)));
   const totalTimeoutMs = opts.timeoutMs ?? 0;
   const deadlineAt = totalTimeoutMs > 0 ? Date.now() + totalTimeoutMs : undefined;

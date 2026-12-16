@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import type { Logger } from './logger';
 
 export interface AccountIntegrationStartupDeps {
@@ -11,7 +12,7 @@ export function startAccountIntegrationsAfterOwnerDbReady(
   ownerId: string,
   deps: AccountIntegrationStartupDeps,
 ): boolean {
-  if (!deps.isOwnerCurrent(ownerId)) return false;
+  if (isIntranetEdition() || !deps.isOwnerCurrent(ownerId)) return false;
 
   const integrations = [
     ['hook-control', deps.startHookControlAccount],

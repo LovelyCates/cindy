@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 export interface RemoteDesktopIceCandidate {
   candidate: string;
   sdpMid: string | null;
@@ -18,7 +19,7 @@ export interface RemoteDesktopIceReply {
   next: number;
   complete: boolean;
 }
-export const REMOTE_DESKTOP_ICE_SERVERS = [
+export const REMOTE_DESKTOP_ICE_SERVERS = isIntranetEdition() ? [] : [
   { urls: "stun:stun.cloudflare.com:3478" },
   { urls: "stun:stun.l.google.com:19302" },
 ];

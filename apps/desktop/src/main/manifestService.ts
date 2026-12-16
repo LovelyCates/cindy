@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { app, net } from 'electron';
 import * as canaryFlagStore from './canaryFlagStore';
 
@@ -84,6 +85,7 @@ function currentUpdateChannel(): UpdateChannel {
 }
 
 export function getBaseUrl(): string {
+  if (isIntranetEdition()) return '';
   if (process.env.XDT_CDN_BASE_URL) return process.env.XDT_CDN_BASE_URL;
   return getClientEndpoint('cdnBaseUrl');
 }
@@ -146,7 +148,7 @@ async function requestManifest(
   timeoutMs?: number,
   signal?: AbortSignal,
 ): Promise<Manifest | null> {
-  if (isDev()) return null;
+  if (isIntranetEdition() || isDev()) return null;
   if (signal?.aborted) return null;
 
   const channel = currentUpdateChannel();
@@ -280,6 +282,7 @@ function isUsableBetaManifest(manifest: Manifest): boolean {
 }
 
 export function probeBetaManifest(timeoutMs = 8_000): Promise<boolean> {
+  if (isIntranetEdition()) return Promise.resolve(false);
   if (!supportsBetaUpdateChannel(process.platform, process.arch)) return Promise.resolve(false);
   if (isDev()) return Promise.resolve(true);
   const url = `${getBaseUrl()}/manifest-${getPlatformKey()}-beta.json?t=${Date.now()}`;

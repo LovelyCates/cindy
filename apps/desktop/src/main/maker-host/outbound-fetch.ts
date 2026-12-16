@@ -1,3 +1,8 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
+import { assertIntranetTarget } from '@cindy/intranet-edition/split-proxy';
+import { intranetLookup } from '@cindy/intranet-edition/direct';
+import { Agent as DirectHttpAgent } from 'node:http';
+import { Agent as DirectHttpsAgent } from 'node:https';
 import type { Agent as NodeHttpAgent } from 'node:http';
 
 import {
@@ -56,7 +61,7 @@ let directAgent: UndiciAgent | null = null;
 function getDirectAgent(): UndiciAgent {
   directAgent ??= new UndiciAgent({
     allowH2: false,
-    connect: { autoSelectFamilyAttemptTimeout: CONNECT_ATTEMPT_TIMEOUT_MS },
+    connect: { autoSelectFamilyAttemptTimeout: CONNECT_ATTEMPT_TIMEOUT_MS, ...(isIntranetEdition() ? { lookup: intranetLookup } : {}) },
   });
   return directAgent;
 }
@@ -131,6 +136,10 @@ async function resolveProxyTarget(
   upstream: URL,
   signal?: AbortSignal,
 ): Promise<OutboundProxyTarget | null> {
+  if (isIntranetEdition()) {
+    assertIntranetTarget(upstream.href);
+    return null;
+  }
   if (isLoopbackHostname(upstream.hostname)) return null;
   const resolveKey = resolveKeyOf(upstream);
   const originUrl = originOf(upstream);
@@ -480,6 +489,7 @@ async function guardedOutboundFetch(
   dispatchGate?: () => void,
 ): Promise<{ response: Response; release: () => Promise<void> }> {
   const upstream = new URL(url);
+  if (isIntranetEdition()) assertIntranetTarget(url);
   if (approval && approval.targetUrl !== upstream.href) {
     throw new Error('Download approval target mismatch');
   }
@@ -594,6 +604,16 @@ async function resolveOutboundDispatcher(
   opts: ResolveOutboundDispatcherOptions = {},
 ): Promise<Dispatcher | undefined> {
   const upstream = parseUpstream(url);
+  if (isIntranetEdition()) {
+    assertIntranetTarget(url);
+    const origin = new URL(url).origin;
+    return getDirectAgent().compose(dispatch => (options, handler) => {
+      if (!options.origin || new URL(String(options.origin)).origin !== origin || options.method === 'CONNECT') {
+        throw new Error('INTRANET_ORIGIN_MISMATCH');
+      }
+      return dispatch(options, handler);
+    });
+  }
   if (!upstream) return opts.fallback;
   const proxy = await resolveProxyTarget(upstream, opts.signal);
   if (!proxy) return opts.fallback;
@@ -684,6 +704,7 @@ async function followRedirectsThroughProxy(
   beforeDispatch?: () => void,
   wrapDispatcher?: (dispatcher: Dispatcher) => Dispatcher,
 ): Promise<unknown> {
+  if (isIntranetEdition()) throw new Error('INTRANET_REDIRECT_DENIED');
   let url = request.url;
   let method = String(request.init.method ?? 'GET');
   let body = request.init.body as Buffer | undefined;
@@ -749,7 +770,7 @@ async function normalizeForUndici(
       method: request.method,
       headers: [...request.headers] as Array<[string, string]>,
       ...(body ? { body } : {}),
-      redirect: request.redirect,
+      redirect: isIntranetEdition() ? 'error' : request.redirect,
       signal: request.signal,
     },
   };
@@ -817,6 +838,10 @@ function admittedOutboundUndiciFetch(admit: () => void): typeof undiciFetch {
 }
 
 async function createOutboundHttpAgent(url: string): Promise<NodeHttpAgent | undefined> {
+  if (isIntranetEdition()) {
+    assertIntranetTarget(url);
+    return new (new URL(url).protocol === 'https:' ? DirectHttpsAgent : DirectHttpAgent)({ lookup: intranetLookup });
+  }
   const upstream = parseUpstream(url);
   if (!upstream) return undefined;
   const proxy = await resolveProxyTarget(upstream);

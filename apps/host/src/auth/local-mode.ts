@@ -1,3 +1,4 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -127,7 +128,7 @@ export function readHostStartupMode(profile: string, lease: Lease) {
     const mode = session?.activeMode;
     if (mode === undefined) return null;
     if (mode !== 'cloud' && mode !== 'local' && mode !== 'signed-out') unavailable();
-    if (mode === 'local') disk.verifyLocalFiles(true);
+    if (mode === 'local') disk.verifyLocalFiles(!isIntranetEdition());
     return mode;
   } finally { disk.close(); }
 }

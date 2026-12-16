@@ -1,8 +1,9 @@
+import { isIntranetEdition } from '@cindy/intranet-edition/contracts';
 import { ServerApiError, serverApiFetch, type ApiFetchOptions } from '../serverApiClient.desktop';
 import { getClientEndpoint } from '../clientEndpointsService';
 
 function requireSkillhubApiBaseUrl(): string {
-  const baseUrl = getClientEndpoint('cindySkillHubApiBaseUrl');
+  const baseUrl = isIntranetEdition() ? '' : getClientEndpoint('cindySkillHubApiBaseUrl');
   if (!baseUrl) {
     throw new ServerApiError(
       'UNSUPPORTED_CAPABILITY',
