@@ -19,6 +19,8 @@ import { stageHostBuiltinGhostSeeds } from '../src/runtime-layout.mjs';
 import { runtimeDependencyPlugin } from './runtime-dependency-plugin.mjs';
 
 const { releaseIdentity, stageSqliteVec, writeChecksums } = await tsImport('./host-package-release.ts', import.meta.url);
+const intranet = process.env.CINDY_EDITION === 'intranet';
+if (intranet) process.env.CARGO_NET_OFFLINE = 'true';
 const { HOST_PACKAGE_ENDPOINTS, HOST_PACKAGE_MAIN, HOST_PACKAGE_SHIM, isElectronPackage } = await tsImport('./host-package-inputs.ts', import.meta.url);
 
 const { buildReviewPdfEntries } = await tsImport('./host-package-pdf.ts', import.meta.url);
@@ -168,8 +170,10 @@ try {
     process.env.GOMAXPROCS = String(budget.workers);
   }
   const web = values['web-dir'] ? path.resolve(values['web-dir']) : path.join(desktop, '.vite/renderer/main_window');
-  await fs.access(path.join(web, 'index.html'));
-  assertWebRegion(web, devEndpoints ? 'dev' : region);
+  if (!intranet) {
+    await fs.access(path.join(web, 'index.html'));
+    assertWebRegion(web, devEndpoints ? 'dev' : region);
+  }
   const metadata = {
     ...releaseIdentity(process.env, (await readJson(path.join(desktop, 'package.json'))).version), region,
     ...(devEndpoints && { environment: 'dev' }),
@@ -187,14 +191,14 @@ try {
     await fs.copyFile(path.join(cwd, 'dist', file), path.join(resources, 'ssh-managers', file));
   }
   if (process.platform === 'darwin') await fs.copyFile(path.join(host, 'app.cindy.host.plist'), path.join(resources, 'app.cindy.host.plist'));
-  await fs.cp(web, path.join(resources, 'web'), { recursive: true, dereference: true });
+  if (!intranet) await fs.cp(web, path.join(resources, 'web'), { recursive: true, dereference: true });
   await fs.cp(path.join(desktop, 'drizzle'), path.join(resources, 'drizzle'), {
     recursive: true, filter: file => !/[/\\]meta[/\\]\d+_snapshot\.json$/.test(file),
   });
   await fs.cp(path.join(desktop, 'resources', 'system-skills'), path.join(resources, 'system-skills'), { recursive: true, dereference: true });
   await stageHostBuiltinGhostSeeds(desktop, resources);
   await fs.mkdir(path.join(resources, 'config'));
-  for (const input of HOST_PACKAGE_ENDPOINTS) {
+  for (const input of intranet ? [] : HOST_PACKAGE_ENDPOINTS) {
     const file = path.posix.basename(input);
     const useDevEndpoint = devEndpoints && file === 'endpoint.json';
     const manifest = path.join(repo, useDevEndpoint ? 'config/endpoint.dev.json' : input);
@@ -244,7 +248,7 @@ try {
     await fs.cp(electronRoot, path.join(resources, 'credential-runtime'), runtimeCopy);
     metadata.electronBinary = path.join('resources', 'credential-runtime', path.relative(electronRoot, executable));
     await fs.copyFile(path.join(host, 'src/credentials/electron-codec.cjs'), path.join(bin, 'electron-codec.cjs'));
-    await fs.copyFile(path.join(host, 'src/chromium-proxy-worker.cjs'), path.join(bin, 'chromium-proxy-worker.cjs'));
+    if (!intranet) await fs.copyFile(path.join(host, 'src/chromium-proxy-worker.cjs'), path.join(bin, 'chromium-proxy-worker.cjs'));
     await build({ absWorkingDir: repo, entryPoints: ['apps/host/scripts/profile-singleton.cts'],
       outfile: path.join(bin, 'profile-singleton.cjs'), bundle: true, platform: 'node', format: 'cjs', target: 'node22', external: ['electron'] });
     await build({ absWorkingDir: repo, entryPoints: ['apps/desktop/src/main/host-platform/power-worker.desktop.ts'],
@@ -252,6 +256,7 @@ try {
   }
   const common = { absWorkingDir: repo, bundle: true, platform: 'node', target: 'node22',
     plugins: nodePlugins, logLevel: 'warning', define: {
+      ...(intranet && { __CINDY_INTRANET_EDITION__: 'true' }),
       __CINDY_HOST_RELEASE__: JSON.stringify(metadata),
       'import.meta.env.VITE_CINDY_AUTH_REGION': JSON.stringify(region),
     } };
@@ -277,14 +282,16 @@ try {
     ['apps/desktop/src/main/im/wechat/silkWorker.ts', 'silk-worker.mjs'],
     ['apps/host/src/agent/pi-subagent-runner-process.cts', 'pi-subagent-runner.cjs'],
   ]) await build({ ...common, entryPoints: [entry], outfile: path.join(bin, name), format: name.endsWith('.mjs') ? 'esm' : 'cjs' });
-  execFileSync(process.execPath, [path.join(repo, 'packages/agent-net-core/build.mjs')], { cwd: path.join(repo, 'packages/agent-net-core'), stdio: 'inherit' });
-  await build({ absWorkingDir: path.join(repo, 'packages/agent-net'), entryPoints: ['src/worker.ts'], outfile: path.join(bin, 'agent-net-worker.mjs'),
-    bundle: true, platform: 'node', target: 'node22', format: 'esm', external: ['bufferutil', 'utf-8-validate'], legalComments: 'none', logLevel: 'warning',
-    banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" } });
-  await fs.mkdir(path.join(resources, 'agent-net'), { recursive: true });
-  await fs.copyFile(path.join(repo, 'packages/agent-net-core/dist/core.wasm'), path.join(resources, 'agent-net', 'core.wasm'));
-  await build({ absWorkingDir: repo, entryPoints: [HOST_PACKAGE_SHIM], outfile: path.join(resources, 'web/shim.js'),
-    bundle: true, platform: 'browser', format: 'iife', target: 'es2022', nodePaths: [path.join(host, 'node_modules')], define: WEB_SHIM_DEFINE });
+  if (!intranet) {
+    execFileSync(process.execPath, [path.join(repo, 'packages/agent-net-core/build.mjs')], { cwd: path.join(repo, 'packages/agent-net-core'), stdio: 'inherit' });
+    await build({ absWorkingDir: path.join(repo, 'packages/agent-net'), entryPoints: ['src/worker.ts'], outfile: path.join(bin, 'agent-net-worker.mjs'),
+      bundle: true, platform: 'node', target: 'node22', format: 'esm', external: ['bufferutil', 'utf-8-validate'], legalComments: 'none', logLevel: 'warning',
+      banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" } });
+    await fs.mkdir(path.join(resources, 'agent-net'), { recursive: true });
+    await fs.copyFile(path.join(repo, 'packages/agent-net-core/dist/core.wasm'), path.join(resources, 'agent-net', 'core.wasm'));
+    await build({ absWorkingDir: repo, entryPoints: [HOST_PACKAGE_SHIM], outfile: path.join(resources, 'web/shim.js'),
+      bundle: true, platform: 'browser', format: 'iife', target: 'es2022', nodePaths: [path.join(host, 'node_modules')], define: WEB_SHIM_DEFINE });
+  }
   await build({ absWorkingDir: repo, entryPoints: ['apps/desktop/src/shared/ghostPageBridge.ts'],
     outfile: path.join(resources, 'plugin-bridge.js'), bundle: true, platform: 'browser',
     format: 'iife', globalName: 'CindyPluginBridge', target: 'es2022' });

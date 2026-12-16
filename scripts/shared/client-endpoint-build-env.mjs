@@ -77,6 +77,10 @@ export function desktopClientBuildEnv({ allowEnvOverride = true, authRegion, rep
       process.env.CINDY_AUTH_REGION?.trim() ||
       (allowEnvOverride ? process.env.VITE_CINDY_AUTH_REGION?.trim() : ''),
   );
+  if (process.env.CINDY_EDITION === 'intranet') {
+    return { VITE_CINDY_AUTH_REGION: region, VITE_CINDY_EDITION: 'intranet',
+      VITE_ENDPOINT_MANIFEST_BASE_URL: '', VITE_ENDPOINT_MANIFEST_PEER_BASE_URL: '' };
+  }
   const override = allowEnvOverride
     ? process.env.VITE_ENDPOINT_MANIFEST_BASE_URL?.trim()
     : '';

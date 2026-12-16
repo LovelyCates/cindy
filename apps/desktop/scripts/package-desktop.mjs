@@ -34,6 +34,7 @@ import {
 } from './ci/lib.mjs';
 import {
   parsePackageArgs,
+  isExplicitVersion,
   resolvePackageVersion,
   resetArtifactDir,
   fillArtifactDir,
@@ -50,6 +51,7 @@ import {
 import { PLUGIN_PAGE_MANUAL_SKILL_PATH } from '../src/shared/pluginPageManual.mjs';
 import { applyMacSigningConfigToEnv, applyReleaseCdnBaseUrlToEnv } from './ci/release-regions.mjs';
 
+const intranet = process.env.CINDY_EDITION === 'intranet';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function collectBuildMeta() {
@@ -148,8 +150,8 @@ function runForgeMake({
 
   console.log(`==> Running electron-forge make (${platform}-${arch}, region=${region})...`);
   const daemonRoot = path.resolve(DESKTOP_ROOT, '../remote-daemon');
-  let release = process.env.CINDY_REMOTE_DAEMON_RELEASE_DIR?.trim();
-  if (!release) {
+  let release = !intranet && process.env.CINDY_REMOTE_DAEMON_RELEASE_DIR?.trim();
+  if (!intranet && !release) {
     const daemonVersion = versionless ? '0.0.1' : version;
     if (arch !== process.arch) throw new Error('Cross builds require a matching CINDY_REMOTE_DAEMON_RELEASE_DIR');
     execFileSync(process.execPath, ['scripts/package-release.mjs', '--version', daemonVersion,
@@ -161,9 +163,9 @@ function runForgeMake({
   const forgeEnv = {
     ...process.env,
     NODE_ENV: 'production',
-    CINDY_REMOTE_DAEMON_RELEASE_DIR: release,
+    CINDY_REMOTE_DAEMON_RELEASE_DIR: release || '',
     ...desktopClientBuildEnv({ allowEnvOverride: false, authRegion: region }),
-    ...(ciArtifact ? { [LOG_UPLOAD_TARGET_ENV]: '' } :
+    ...(ciArtifact || intranet ? { [LOG_UPLOAD_TARGET_ENV]: '' } :
       desktopLogUploadBuildEnv({ authRegion: region, allowMissing: versionless })),
     CINDY_AUTH_REGION: region,
     APP_VERSION: version,
@@ -392,7 +394,13 @@ async function main() {
     process.exit(1);
   }
 
-  const { version, versionless } = await resolvePackageVersion(versionSpec, () =>
+  const requestedVersion = intranet
+    ? versionSpec ?? JSON.parse(fs.readFileSync(path.join(DESKTOP_ROOT, 'package.json'), 'utf8')).version
+    : versionSpec;
+  if (intranet && !isExplicitVersion(requestedVersion)) {
+    throw new Error('[intranet] Pass an explicit --version x.y.z. CDN version bumps are disabled.');
+  }
+  const { version, versionless } = await resolvePackageVersion(intranet && requestedVersion === '0.0.0' ? null : requestedVersion, () =>
     fetchCdnBaselineVersion(platform === 'darwin' ? 'darwin-arm64' : `${platform}-${archs[0]}`, region),
   );
   const applePassword =
@@ -433,7 +441,12 @@ async function main() {
   const vendorsMode = args.vendors;
   let vendors = null;
   let vendorsDirtyBefore = [];
-  if (vendorsMode === 'pinned') {
+  if (intranet) {
+    if (vendorsMode && vendorsMode !== 'pinned') throw new Error('[intranet] Vendor updates are disabled. Prestage pinned distributions.');
+    process.env.CARGO_NET_OFFLINE = 'true';
+    execFileSync(process.execPath, [path.resolve(DESKTOP_ROOT, '../../scripts/ensure-agent-binaries.mjs'),
+      '--platform=' + platform + '-' + archs[0]], { stdio: 'inherit' });
+  } else if (vendorsMode === 'pinned') {
     console.log('==> Agent runtimes: pinned — verifying upstream SHA-256, not executing');
     const { verified, components } = await verifyPinnedVendors({ platforms: archs.map((a) => `${platform}-${a}`) });
     vendors = { mode: 'pinned', changes: [], gate: [], verified, components };
@@ -450,7 +463,7 @@ async function main() {
     vendorsDirtyBefore = dirtyBefore;
   }
 
-  if (platform === 'linux') {
+  if (platform === 'linux' && !intranet) {
     for (const platformKey of archs.map((a) => `${platform}-${a}`)) {
       await ensureLinuxRuntimeAssets({ platformKey });
     }

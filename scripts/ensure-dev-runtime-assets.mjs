@@ -159,6 +159,9 @@ function ensureLfsAssets() {
 
   let statuses = assets.map(assetStatus);
   const broken = statuses.filter((item) => !item.ok);
+  if (broken.length > 0 && process.env.CINDY_EDITION === 'intranet') {
+    throw new Error('[intranet] Prestage sqlite-vec: ' + broken.map(item => item.relPath + ' (' + item.reason + ')').join(', '));
+  }
   if (broken.length > 0) {
     for (const item of broken) {
       warn(`${item.label}: ${item.relPath} (${item.reason})`);
